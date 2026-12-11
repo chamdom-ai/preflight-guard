@@ -155,6 +155,7 @@ describe("analyzeConfig (R6)", () => {
     ['module.exports = { images: { remotePatterns: [{ hostname: "a.example", pathname: "/]" }, { hostname: "*.b.example" }] } };', "warn"],
     ['module.exports = {"images":{remotePatterns:[{hostname:"*.example"}]}};', "warn"],
     ['const note = "images: {}";\nmodule.exports = { images: { remotePatterns: [{ hostname: "**" }] } };', "warn"],
+    ['module.exports = {"images":{"remotePatterns":[{"hostname":"**.example.org"}]}};', "warn"],
   ])("judges only images.remotePatterns / images.domains hosts %#", (content, status) => {
     expect(byId(analyzeConfig(content).findings)["config.next.images"]!.status).toBe(status);
   });

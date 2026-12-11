@@ -219,7 +219,7 @@ function nextFindings(content: string): Finding[] {
   const patterns = propertyBody(images, "remotePatterns", "[");
   const domains = propertyBody(images, "domains", "[");
   const wildcardImages =
-    /hostname\s*:\s*["'`][^"'`\n]{0,253}\*/.test(patterns) || /["'`]https?:\/\/[^"'`/\s]{0,253}\*/.test(patterns) || /["'`][^"'`\n]{0,253}\*/.test(domains);
+    /["']?hostname["']?\s*:\s*["'`][^"'`\n]{0,253}\*/.test(patterns) || /["'`]https?:\/\/[^"'`/\s]{0,253}\*/.test(patterns) || /["'`][^"'`\n]{0,253}\*/.test(domains);
   const svg = /dangerouslyAllowSVG\s*:\s*true/.test(content);
   const poweredOff = /poweredByHeader\s*:\s*false/.test(content);
   const sourceMaps = /productionBrowserSourceMaps\s*:\s*true/.test(content);
