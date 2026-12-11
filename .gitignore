@@ -8,3 +8,6 @@ coverage/
 .claude/
 .codex/
 .agents/
+docs/submission/build/
+docs/submission/*.pdf
+docs/submission/*.mp4
