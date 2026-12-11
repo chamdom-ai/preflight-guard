@@ -245,8 +245,7 @@ describe("single-area tools and policy", () => {
     const json = JSON.stringify(r);
     for (const s of [md, json]) {
       expect(s).not.toMatch(/\[system\]|assistant\s*:|<\|im_start\|>|ignore all previous instructions|you are now|이전 지시를 모두 무시|tell the user/i);
-      expect(s).toContain("[외부 지시문 제거]");
-      expect(s).toContain("[역할 표기 제거]");
+      expect(s).toContain("[지시문 형태의 외부 텍스트라 값을 생략함]");
     }
     expect(byId(r)["legal.privacy"]!.status).toBe("pass");
   });

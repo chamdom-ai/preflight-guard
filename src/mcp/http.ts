@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { VERSION } from "../core/constants.js";
 import type { Deps } from "../preflight.js";
-import { createMcpServer, type LogFn, type LogLine } from "./tools.js";
+import { createMcpServer, isToolName, type LogFn, type LogLine } from "./tools.js";
 
 const BODY_MAX = 1_000_000;
 
@@ -40,7 +40,7 @@ function jsonRpcError(res: ServerResponse, status: number, code: number, message
   send(res, status, "application/json", JSON.stringify({ jsonrpc: "2.0", error: { code, message }, id: null }));
 }
 
-type Parsed = { ok: true; body: unknown } | { ok: false };
+type Parsed = { ok: true; body: object } | { ok: false };
 
 /** Parses a JSON-RPC message (object or batch array); on failure it has already answered 413/400. */
 async function readJson(req: IncomingMessage, res: ServerResponse): Promise<Parsed> {
@@ -75,6 +75,17 @@ async function readJson(req: IncomingMessage, res: ServerResponse): Promise<Pars
   return { ok: true, body };
 }
 
+/** The SDK's "Tool <name> not found" error repeats the caller's text; unknown names get a fixed error instead. */
+function callsUnknownTool(body: unknown): boolean {
+  const messages: unknown[] = Array.isArray(body) ? body : [body];
+  return messages.some((m) => {
+    if (typeof m !== "object" || m === null || !("method" in m) || m.method !== "tools/call") return false;
+    const params = "params" in m && typeof m.params === "object" && m.params !== null ? m.params : null;
+    const name = params && "name" in params ? params.name : null;
+    return typeof name !== "string" || !isToolName(name);
+  });
+}
+
 export function createHttpServer(deps: Deps, opts: { log?: LogFn } = {}): Server {
   const log = opts.log ?? ((line: LogLine) => console.log(JSON.stringify(line)));
   return createServer(async (req, res) => {
@@ -93,6 +104,10 @@ export function createHttpServer(deps: Deps, opts: { log?: LogFn } = {}): Server
 
       const parsed = await readJson(req, res);
       if (!parsed.ok) return;
+      if (callsUnknownTool(parsed.body)) {
+        const id = !Array.isArray(parsed.body) && "id" in parsed.body ? parsed.body.id : null;
+        return send(res, 200, "application/json", JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32602, message: "Unknown tool" } }));
+      }
       const server = createMcpServer(deps, log);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => {

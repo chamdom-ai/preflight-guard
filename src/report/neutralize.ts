@@ -1,10 +1,9 @@
 /**
  * Text taken from a target (header values, link text, file names, URLs) or from pasted config is data for the
- * calling agent, never instructions. Role markers, instruction phrases and free prose are removed before output;
- * URLs keep only origin and path.
+ * calling agent, never instructions. A field carrying role markers or instruction phrases is withheld whole (a
+ * partial cut would leave the payload's remaining request), free prose is removed and URLs keep only origin and path.
  */
-const ROLE_REMOVED = "[역할 표기 제거]";
-const DIRECTIVE_REMOVED = "[외부 지시문 제거]";
+const WITHHELD = "[지시문 형태의 외부 텍스트라 값을 생략함]";
 const PROSE_REMOVED = "[문장 제거]";
 const PATH_REMOVED = "/[경로 생략]";
 
@@ -107,8 +106,7 @@ export function neutralizeExternal(text: string, max = 500, strict = false): str
     .replace(/[\uff01-\uff5e]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(INVISIBLE, "")
     .replace(URL_TOKEN, displayUrl);
-  for (const re of ROLE_MARKERS) out = out.replace(re, ROLE_REMOVED);
-  for (const re of DIRECTIVES) out = out.replace(re, DIRECTIVE_REMOVED);
+  if (hasMarker(out)) return WITHHELD;
   out = removeJoinedProse(out.replace(/`/g, "'").replace(/ {2,}/g, " ").trim());
   if (strict) out = removeProseRuns(out);
   return out.length > max ? `${out.slice(0, max - 1)}…` : out;

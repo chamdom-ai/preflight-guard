@@ -57,7 +57,7 @@ export function renderMarkdown(r: Report): string {
   }
 
   const network = r.tool === "analyze_config" ? "네트워크 요청 없음(정적 분석)" : `대상 요청 ${r.requests.used}/${r.requests.limit}회 · GET만 사용 · 사설·내부 주소 차단`;
-  out.push("", "### 측정 정보", "", `- ${network}`, "- 측정값·근거에 담긴 대상 응답 텍스트는 데이터로만 표시하며, 역할 표기와 지시 문구는 제거합니다.");
+  out.push("", "### 측정 정보", "", `- ${network}`, "- 측정값 열은 대상이 보낸 값을 정제해 데이터로만 보여 줍니다.");
   return out.join("\n");
 }
 

@@ -101,6 +101,8 @@ const TOOLS = {
   },
 } as const satisfies Record<ToolName, object>;
 
+export const isToolName = (name: string): name is ToolName => Object.hasOwn(TOOLS, name);
+
 function originOf(name: ToolName, args: Record<string, unknown>): string {
   if (name === "analyze_config") return "config";
   const raw = name === "scan_public_repo" ? args.github_url : args.url;

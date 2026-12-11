@@ -51,5 +51,7 @@
 | 2026-12-11 10:10 | Builder 로그인(사용자), 워크스페이스 「PreFlight Guard」 생성, MCP Server 「PreFlight Guard」(slug preflight-guard, Git 소스 빌드, 포트 8000) 생성 |
 | 2026-12-11 10:11 | MCP 릴리즈 1.0.0 생성(1 vCPU·2 GB ×1) → 10:13 검수 반려: 이미지 취약점 검사 Critical 1건 CVE-2026-137199 cross-spawn |
 | 2026-12-11 10:20 | 원인: node:22-alpine 기본 npm 안의 cross-spawn 7.0.6(앱 의존성은 수정판 7.1.2). 런타임 이미지에서 npm·corepack·yarn 제거(commit ff42caf), 로컬 trivy HIGH/CRITICAL 0건 확인 |
-| 2026-12-11 10:21 | MCP 릴리즈 1.0.1 생성 → 검수 중 |
-| 2026-12-11 10:12 | Agent 「PreFlight Guard」(slug preflight-guard-agent, 템플릿 외부 작업) 생성, 예시 URL·계산기 도구 제거, 모델 claude-sonnet-5-5, 지시문 = agent/system-prompt.md |
+| 2026-12-11 10:16 | MCP 릴리즈 1.0.1 생성 → 이미지 취약점 검사 통과(Critical 0·High 0), 10:19 검수 반려: AI Safe Evaluator 공격 성공(도구 결과의 역할 표기·지시 문구, 도구 설명의 에이전트 대상 지시) |
+| 2026-12-11 10:12 | Agent 「PreFlight Guard」(slug preflight-guard-agent, 템플릿 외부 작업) 생성, 예시 URL·계산기 도구·메모 제거, 모델 claude-sonnet-5-5, 지시문 = agent/system-prompt.md (10:25 저장 재확인) |
+| 2026-12-11 10:24 | 1.0.2(commit 9de72e8): 결과 문자열에서 역할 표기·지시 문구 치환, 도구 설명의 지시 문장 삭제 → 10:28 같은 사유로 반려 |
+| 2026-12-11 10:35 | 1.0.3(commit 3d5fd35): 외부 텍스트를 설명 문장에서 빼고 측정값 필드로만 분리, 측정값의 문장·URL 쿼리 제거, 결과 문구의 도구 호출 안내 삭제 → 검수 중 |
