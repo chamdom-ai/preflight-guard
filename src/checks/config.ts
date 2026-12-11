@@ -20,11 +20,16 @@ function mk(
   return { id, area, title, status, severity, value, evidence, recommendation: actionable ? recommendation : null, fixKeys: actionable ? fixKeys : [] };
 }
 
+const NGINX_SIGNAL = /\bserver\s*\{|\blocation\s+[^{;]{0,200}\{|\badd_header\s+\S|\blisten\s+\d+/;
+const NEXT_SIGNAL = /module\.exports|export\s+default|nextConfig|NextConfig|async\s+headers\s*\(|images\s*:\s*\{/;
+
 export function detectConfigKind(content: string): ConfigKind | null {
-  // Judge only active code: a commented example of the other format must not pick the analyzer.
-  const code = stripJsComments(stripNginxComments(content));
-  if (/\bserver\s*\{|\blocation\s+[^{;]{0,200}\{|\badd_header\s+\S|\blisten\s+\d+/.test(code)) return "nginx";
-  if (/module\.exports|export\s+default|nextConfig|NextConfig|async\s+headers\s*\(|images\s*:\s*\{/.test(code)) return "nextjs";
+  // Judge only active code, each language with its own comment rules: a commented example of
+  // the other format must not pick the analyzer. nginx signals must also survive JS comment
+  // removal so `// server { … }` inside a Next.js file does not count.
+  const js = stripJsComments(content);
+  if (NGINX_SIGNAL.test(stripNginxComments(content)) && NGINX_SIGNAL.test(js)) return "nginx";
+  if (NEXT_SIGNAL.test(js)) return "nextjs";
   return null;
 }
 
@@ -156,10 +161,11 @@ function corsFinding(content: string, kind: ConfigKind): Finding {
 }
 
 function nextFindings(content: string): Finding[] {
+  // Only entries inside images.remotePatterns / images.domains arrays count, and only the host part of a URL entry.
+  const patterns = /remotePatterns\s*:\s*\[([^\]]{0,4000})\]/.exec(content)?.[1] ?? "";
+  const domains = /domains\s*:\s*\[([^\]]{0,2000})\]/.exec(content)?.[1] ?? "";
   const wildcardImages =
-    /remotePatterns[\s\S]{0,600}?hostname\s*:\s*["'`][^"'`\n]{0,253}\*/.test(content) ||
-    /remotePatterns[\s\S]{0,600}?["'`]https?:\/\/[^"'`/\s]{0,253}\*/.test(content) ||
-    /domains\s*:\s*\[[^\]]{0,2000}?["'`][^"'`\]\n]{0,253}\*/.test(content);
+    /hostname\s*:\s*["'`][^"'`\n]{0,253}\*/.test(patterns) || /["'`]https?:\/\/[^"'`/\s]{0,253}\*/.test(patterns) || /["'`][^"'`\n]{0,253}\*/.test(domains);
   const svg = /dangerouslyAllowSVG\s*:\s*true/.test(content);
   const poweredOff = /poweredByHeader\s*:\s*false/.test(content);
   const sourceMaps = /productionBrowserSourceMaps\s*:\s*true/.test(content);

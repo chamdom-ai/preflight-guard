@@ -163,6 +163,11 @@ describe("evaluateHttpSecurity (§4.1)", () => {
     expect([f["tls.version"]!.status, f["tls.version"]!.value]).toEqual(["fail", "TLSv1.1"]);
     expect(f["tls.version"]!.evidence).toContain("old.example");
   });
+
+  it("keeps the legacy-hop failure when the final hop is plain HTTP", () => {
+    const main = outcome({ tls: null, legacyTlsHop: { url: "https://old.example/", protocol: "TLSv1" } });
+    expect(byId(evaluateHttpSecurity(main, redirectProbe, "https"))["tls.version"]!.status).toBe("fail");
+  });
 });
 
 describe("isBotChallenge (R5.5)", () => {

@@ -48,9 +48,14 @@ export function judgePathResponse(path: SensitivePath, o: FetchOutcome): Finding
     return mk(id, "exposure", title, "info", "low", status, present ? "있음" : "없음", null, []);
   }
   if (path === "/.env") {
-    const lines = o.status === 200 && !looksLikeHtml(o) ? (o.body.match(ENV_LINE)?.length ?? 0) : 0;
-    return lines > 0
-      ? mk(id, "exposure", title, "fail", "critical", status, `환경변수 형식 줄 ${lines}개가 공개됨(값은 표시하지 않음)`, "웹 루트에서 .env를 제거하고 점 파일 접근을 차단한 뒤, 노출된 키를 모두 교체하세요.", ["path.dotfiles", "secret.rotate"])
+    const plain = o.status === 200 && !looksLikeHtml(o);
+    const lines = plain ? (o.body.match(ENV_LINE)?.length ?? 0) : 0;
+    if (lines > 0) {
+      return mk(id, "exposure", title, "fail", "critical", status, `환경변수 형식 줄 ${lines}개가 공개됨(값은 표시하지 않음)`, "웹 루트에서 .env를 제거하고 점 파일 접근을 차단한 뒤, 노출된 키를 모두 교체하세요.", ["path.dotfiles", "secret.rotate"]);
+    }
+    // A cut-off plain-text body without assignments in its prefix proves nothing either way.
+    return plain && o.truncated
+      ? mk(id, "exposure", title, "info", "low", status, "응답이 커서 앞부분만 확인함(판단 불가)", null, [])
       : mk(id, "exposure", title, "pass", "critical", status, "공개되지 않음", null, []);
   }
   const gitHead = o.status === 200 && /^(ref: refs\/|[0-9a-f]{40}\s*$)/m.test(o.body.trimStart()) && !looksLikeHtml(o);
@@ -85,7 +90,10 @@ export function judgeSourceMap(o: FetchOutcome, mapUrl: string): Finding {
       const json = JSON.parse(o.body) as { sources?: unknown };
       if (Array.isArray(json.sources)) sources = json.sources.length;
     } catch {
-      sources = o.truncated && o.body.includes('"sources"') ? 0 : -1;
+      if (o.truncated) {
+        if (!o.body.includes('"sources"')) return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", mapUrl, "소스맵이 커서 앞부분만 확인함(판단 불가)", null, []);
+        sources = 0;
+      }
     }
   }
   return sources >= 0

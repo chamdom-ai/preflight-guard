@@ -93,4 +93,11 @@ describe("unreadable bodies", () => {
   it("leaves the source map unmeasured", () => {
     expect(judgeSourceMap(broken, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
   });
+
+  it("does not call a cut-off .env or source map private when the prefix is inconclusive", () => {
+    const env = outcome({ status: 200, headers: { "content-type": "text/plain" }, body: "# comments only\n# more\n", truncated: true });
+    expect(judgePathResponse("/.env", env)).toMatchObject({ status: "info" });
+    const map = outcome({ status: 200, headers: { "content-type": "application/json" }, body: '{"version":3,"mappings":"AAAA;', truncated: true });
+    expect(judgeSourceMap(map, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
+  });
 });

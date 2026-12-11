@@ -109,13 +109,14 @@ interface MainStage {
 function decide(main: FetchOutcome, probe: FetchOutcome): MainStage | string {
   if (main.status !== null && isBotChallenge(main)) return `봇 차단(챌린지) 응답: HTTP ${main.status}`;
   // D-006: TLS 1.1 or lower — on the final hop or any redirect before it — is as fatal as a failed handshake.
-  if (main.status !== null) return { mode: "https", main, probe, gradeCap: isLegacyTls(main.tls?.protocol) || main.legacyTlsHop ? "F" : null };
+  const legacyCap = isLegacyTls(main.tls?.protocol) || main.legacyTlsHop ? "F" : null;
+  if (main.status !== null) return { mode: "https", main, probe, gradeCap: legacyCap };
   const kind = main.error?.kind ?? "";
   const probeUsable = probe.status !== null && !isBotChallenge(probe);
   const probe2xx = probeUsable && probe.status! >= 200 && probe.status! < 300;
   if (TLS_FATAL[kind]) return { mode: probeUsable ? "http" : "none", main, probe, gradeCap: "F" };
   if (kind === "refused" && probe2xx) return { mode: "http", main, probe, gradeCap: "F" };
-  if ((kind === "timeout" || kind === "reset" || kind === "other") && probe2xx) return { mode: "http", main, probe, gradeCap: null };
+  if ((kind === "timeout" || kind === "reset" || kind === "other") && probe2xx) return { mode: "http", main, probe, gradeCap: legacyCap };
   if (kind === "dns") return "도메인을 찾을 수 없음(DNS)";
   return `HTTPS: ${describe(main)} / HTTP: ${describe(probe)}`;
 }

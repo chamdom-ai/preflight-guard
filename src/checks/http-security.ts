@@ -40,14 +40,14 @@ const MODERN_TLS: Record<string, true> = { "TLSv1.2": true, "TLSv1.3": true };
 
 function tlsFindings(https: FetchOutcome): Finding[] {
   const kind = https.error?.kind;
+  // A legacy hop is measured evidence on its own, whatever the final hop (HTTPS, plain HTTP or failed) shows.
+  const hop = https.legacyTlsHop;
+  const hopFinding = hop ? mk(SPEC.tlsVersion, "fail", "high", hop.protocol, `리다이렉트 전 ${new URL(hop.url).host}에서 ${hop.protocol}로 협상됨(TLS 1.1 이하)`) : null;
   if (https.tls) {
     const proto = https.tls.protocol ?? "알 수 없음";
-    const hop = https.legacyTlsHop;
-    const version = hop
-      ? mk(SPEC.tlsVersion, "fail", "high", hop.protocol, `리다이렉트 전 ${new URL(hop.url).host}에서 ${hop.protocol}로 협상됨(TLS 1.1 이하)`)
-      : MODERN_TLS[proto]
-        ? mk(SPEC.tlsVersion, "pass", "high", proto, `${proto} 협상`)
-        : mk(SPEC.tlsVersion, "fail", "high", proto, `${proto}로 협상됨(TLS 1.1 이하)`);
+    const version =
+      hopFinding ??
+      (MODERN_TLS[proto] ? mk(SPEC.tlsVersion, "pass", "high", proto, `${proto} 협상`) : mk(SPEC.tlsVersion, "fail", "high", proto, `${proto}로 협상됨(TLS 1.1 이하)`));
     const days = https.tls.daysRemaining;
     const cert =
       days === null
@@ -59,6 +59,7 @@ function tlsFindings(https: FetchOutcome): Finding[] {
             : mk(SPEC.tlsCert, "pass", "critical", https.tls.validTo, `만료까지 ${days}일`);
     return [version, cert];
   }
+  if (hopFinding) return [hopFinding, mk(SPEC.tlsCert, "info", "critical", null, "최종 응답이 HTTPS가 아니어서 인증서 미측정")];
   const msg = https.error?.message ?? "응답 없음";
   switch (kind) {
     case "tls-cert":
