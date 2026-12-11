@@ -66,6 +66,26 @@ export function judgePathResponse(path: SensitivePath, o: FetchOutcome): Finding
 
 const SOURCEMAP_TITLE = "공개 소스맵";
 
+/** True when a (possibly cut-off) JSON prefix has `"sources": [` as a key of the top-level object (linear scan). */
+function hasTopLevelSourcesArray(prefix: string): boolean {
+  let depth = 0;
+  let i = 0;
+  while (i < prefix.length) {
+    const c = prefix[i]!;
+    if (c === '"') {
+      let end = i + 1;
+      while (end < prefix.length && prefix[end] !== '"') end += prefix[end] === "\\" ? 2 : 1;
+      if (depth === 1 && prefix.slice(i, end + 1) === '"sources"' && /^\s*:\s*\[/.test(prefix.slice(end + 1, end + 64))) return true;
+      i = end + 1;
+      continue;
+    }
+    if (c === "{" || c === "[") depth++;
+    else if (c === "}" || c === "]") depth--;
+    i++;
+  }
+  return false;
+}
+
 /** Last sourceMappingURL comment of a bundle, resolved against the bundle URL. */
 export function findSourceMapUrl(script: string, scriptUrl: string): string | null {
   const matches = [...script.slice(-4096).matchAll(/\/\/[#@]\s*sourceMappingURL\s*=\s*(\S+)/g)];
@@ -91,8 +111,8 @@ export function judgeSourceMap(o: FetchOutcome, mapUrl: string): Finding {
       if (Array.isArray(json.sources)) sources = json.sources.length;
     } catch {
       if (o.truncated) {
-        // Only a `"sources": [` property proves a map; the word as a value does not.
-        if (!/"sources"\s*:\s*\[/.test(o.body)) return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", mapUrl, "소스맵이 커서 앞부분만 확인함(판단 불가)", null, []);
+        // Only a top-level `"sources": [` property proves a map; the word as a value or a nested key does not.
+        if (!hasTopLevelSourcesArray(o.body)) return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", mapUrl, "소스맵이 커서 앞부분만 확인함(판단 불가)", null, []);
         sources = 0;
       }
     }

@@ -101,5 +101,9 @@ describe("unreadable bodies", () => {
     expect(judgeSourceMap(map, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
     const lookalike = outcome({ status: 200, headers: { "content-type": "application/json" }, body: '{"title":"sources","pad":"xxx', truncated: true });
     expect(judgeSourceMap(lookalike, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
+    const nested = outcome({ status: 200, headers: { "content-type": "application/json" }, body: '{"meta":{"sources":[]},"pad":"xx', truncated: true });
+    expect(judgeSourceMap(nested, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
+    const real = outcome({ status: 200, headers: { "content-type": "application/json" }, body: '{"version":3,"sources":["a.ts"],"mappings":"AA', truncated: true });
+    expect(judgeSourceMap(real, "https://site.example/a.js.map")).toMatchObject({ status: "warn" });
   });
 });

@@ -24,13 +24,10 @@ const NGINX_SIGNAL = /\bserver\s*\{|\blocation\s+[^{;]{0,200}\{|\badd_header\s+\
 const NEXT_SIGNAL = /module\.exports|export\s+default|nextConfig|NextConfig|async\s+headers\s*\(|images\s*:\s*\{/;
 
 export function detectConfigKind(content: string): ConfigKind | null {
-  // Judge only active code, each language with its own comment rules: a commented example of the
-  // other format must not pick the analyzer. nginx signals must also survive JS comment removal only
-  // when the text also looks like Next.js (so `// server { … }` in next.config.js does not count).
-  const js = stripJsComments(content);
-  const looksNext = NEXT_SIGNAL.test(js);
-  if (NGINX_SIGNAL.test(stripNginxComments(content)) && (!looksNext || NGINX_SIGNAL.test(js))) return "nginx";
-  if (looksNext) return "nextjs";
+  // Judge only active code: nginx `#` comments go first (so a `/*` inside them is inert), then JS comments
+  // (so `// server { … }` does not count). Next.js signals use JS comment rules only.
+  if (NGINX_SIGNAL.test(stripJsComments(stripNginxComments(content)))) return "nginx";
+  if (NEXT_SIGNAL.test(stripJsComments(content))) return "nextjs";
   return null;
 }
 
@@ -53,10 +50,40 @@ function enclosed(content: string, open: number): string {
   return content.slice(open + 1);
 }
 
-/** Body of the first `key: [` or `key: {` property, or "" when absent. */
+const IDENT = /[\w$]/;
+
+/** Body of the first `key: [` / `"key": {` property outside string literals, or "" when absent (linear). */
 function propertyBody(content: string, key: string, opener: "[" | "{"): string {
-  const m = new RegExp(`\\b${key}\\s*:\\s*\\${opener}`).exec(content);
-  return m ? enclosed(content, m.index + m[0].length - 1) : "";
+  let quote = "";
+  for (let i = 0; i < content.length; i++) {
+    const c = content[i]!;
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = "";
+      continue;
+    }
+    let end: number;
+    if (c === '"' || c === "'" || c === "`") {
+      if (!(content.startsWith(key, i + 1) && content[i + 1 + key.length] === c)) {
+        quote = c;
+        continue;
+      }
+      end = i + 2 + key.length;
+    } else if (content.startsWith(key, i) && !IDENT.test(content[i - 1] ?? "") && !IDENT.test(content[i + key.length] ?? "")) {
+      end = i + key.length;
+    } else {
+      continue;
+    }
+    let j = end;
+    while (/\s/.test(content[j] ?? "")) j++;
+    if (content[j] === ":") {
+      j++;
+      while (/\s/.test(content[j] ?? "")) j++;
+      if (content[j] === opener) return enclosed(content, j);
+    }
+    i = end - 1;
+  }
+  return "";
 }
 
 /** Value assigned to a header name in either config style, or null when the header is never set. */

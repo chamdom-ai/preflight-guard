@@ -144,11 +144,17 @@ describe("analyzeConfig (R6)", () => {
     expect(analyzeConfig(content).kind).toBe(kind);
   });
 
+  it("does not classify a commented-out nginx example alone", () => {
+    expect(() => analyzeConfig("// server { listen 443; }")).toThrow(expect.objectContaining({ code: "UNSUPPORTED_CONFIG" }));
+  });
+
   it.each([
     ['module.exports = { images: { remotePatterns: [{ protocol: "https", hostname: "cdn.example", pathname: "/img/**" }] }, env: { CB: "https://*.other.example/x" } };', "pass"],
     ['module.exports = { images: { domains: ["cdn.example"] }, custom: { domains: ["*"] } };', "pass"],
     [`module.exports = { images: { remotePatterns: [{ hostname: "**" }, ${'{ hostname: "a.example", pathname: "/x" }, '.repeat(120)}] } };`, "warn"],
     ['module.exports = { images: { remotePatterns: [{ hostname: "a.example", pathname: "/]" }, { hostname: "*.b.example" }] } };', "warn"],
+    ['module.exports = {"images":{remotePatterns:[{hostname:"*.example"}]}};', "warn"],
+    ['const note = "images: {}";\nmodule.exports = { images: { remotePatterns: [{ hostname: "**" }] } };', "warn"],
   ])("judges only images.remotePatterns / images.domains hosts %#", (content, status) => {
     expect(byId(analyzeConfig(content).findings)["config.next.images"]!.status).toBe(status);
   });
