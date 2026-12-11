@@ -160,7 +160,7 @@ export async function scanPublicRepo(fetcher: Fetcher, url: string, token?: stri
       extra.config = { file: name, kind };
       configKind = kind;
     } else {
-      extra.config = { file: name, kind, error: c.truncated ? "파일이 100KB를 넘어 분석하지 않음" : (c.error?.message ?? `HTTP ${c.status}`) };
+      extra.config = { file: name, kind, error: c.truncated ? "too-large" : c.error ? c.error.kind : `HTTP ${c.status}` };
     }
   }
   return { findings, extra, unmeasurable: false, configKind };

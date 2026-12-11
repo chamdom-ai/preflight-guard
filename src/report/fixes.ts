@@ -92,8 +92,8 @@ const GENERIC: Record<string, Omit<FixSnippet, "stack">> = {
   "tls.cert": {
     key: "tls.cert",
     title: "인증서 교체·자동 갱신",
-    language: "bash",
-    code: "# Let's Encrypt(certbot) 예시\nsudo certbot --nginx -d example.com -d www.example.com\nsudo systemctl list-timers | grep certbot   # 자동 갱신 타이머 확인",
+    language: "text",
+    code: "• Let's Encrypt(certbot)나 호스팅·CDN의 자동 발급 인증서로 교체하면 갱신이 자동으로 이뤄집니다.\n• 만료 30일 전 알림을 걸어 두면 만료로 인한 접속 오류를 미리 막을 수 있습니다.",
   },
   "cookie.flags": {
     key: "cookie.flags",
@@ -105,7 +105,7 @@ const GENERIC: Record<string, Omit<FixSnippet, "stack">> = {
     key: "header.cors",
     title: "CORS 허용 출처 명시",
     language: "js",
-    code: '// Express — npm i cors\napp.use(cors({ origin: ["https://app.example.com"], credentials: true }));\n// 원칙: 자격 증명(credentials)을 허용하면 Origin은 반드시 명시 목록으로. "*"와 Origin 반사 금지.',
+    code: '// Express (cors 패키지)\napp.use(cors({ origin: ["https://app.example.com"], credentials: true }));\n// 원칙: 자격 증명(credentials)을 허용하면 Origin은 반드시 명시 목록으로. "*"와 Origin 반사 금지.',
   },
   "header.disclosure": {
     key: "header.disclosure",
@@ -184,9 +184,9 @@ function legalSnippet(keys: Set<string>): FixSnippet {
   return {
     key: "legal.footer",
     stack: "generic",
-    title: "푸터 법정 고지 예시(값은 실제 정보로 교체)",
+    title: "푸터 법정 고지 예시(값은 실제 정보로 교체, 방침 본문은 개인정보보호위원회 작성지침 참고)",
     language: "html",
-    code: `<!-- 개인정보처리방침은 개인정보보호위원회 작성지침을 참고해 작성하고, 링크 문구는 '개인정보처리방침'을 그대로 쓰세요. -->\n${lines.join("\n")}`,
+    code: lines.join("\n"),
   };
 }
 

@@ -50,8 +50,8 @@ export function evaluateLegal(html: string, baseUrl: string): { findings: Findin
   const nameFinding = !privacy
     ? mk("legal.privacy_name", "방침 명칭", "info", "low", null, "방침 링크가 없어 해당 없음", null)
     : korean && !exactName
-      ? mk("legal.privacy_name", "방침 명칭", "warn", "low", privacy.text || null, "한국어 페이지인데 법정 명칭 '개인정보처리방침'이 아님", "링크 문구를 '개인정보처리방침'으로 바꾸세요.")
-      : mk("legal.privacy_name", "방침 명칭", "pass", "low", privacy.text || null, korean ? "법정 명칭 사용" : "한국어 페이지 아님", null);
+      ? mk("legal.privacy_name", "방침 명칭", "warn", "low", null, "한국어 페이지인데 법정 명칭 '개인정보처리방침'이 아님", "링크 문구를 '개인정보처리방침'으로 바꾸세요.")
+      : mk("legal.privacy_name", "방침 명칭", "pass", "low", null, korean ? "법정 명칭 사용" : "한국어 페이지 아님", null);
 
   const termsFinding = terms
     ? mk("legal.terms", "이용약관", "pass", "low", terms.href, "이용약관 링크 발견", null)
@@ -59,7 +59,7 @@ export function evaluateLegal(html: string, baseUrl: string): { findings: Findin
 
   const bizFinding =
     bizNumber || mailOrder
-      ? mk("legal.business", "사업자 정보", "pass", "low", [bizNumber && "사업자등록번호", mailOrder && "통신판매업 신고"].filter(Boolean).join(", "), "사업자 정보 표기 확인", null)
+      ? mk("legal.business", "사업자 정보", "pass", "low", null, `${[bizNumber && "사업자등록번호", mailOrder && "통신판매업 신고"].filter(Boolean).join("·")} 표기 확인`, null)
       : missing("low", "사업자등록번호·통신판매업 신고 표기를 찾지 못함", "판매·결제가 있다면 상호·대표자·사업자등록번호·통신판매업 신고번호·주소·연락처를 푸터에 표기하세요(전자상거래법 제10조).", "legal.business", "사업자 정보");
 
   const contact = contactLink?.href ?? email ?? phone;

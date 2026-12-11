@@ -124,7 +124,7 @@ describe("secret redaction", () => {
     const r = buildReport({
       tool: "analyze_config",
       target: "config:nginx",
-      findings: [{ ...f("header.csp", "pass", "medium"), value: `a ${pem} b`, evidence: `x ${open}` }],
+      findings: [{ ...f("header.csp", "pass", "medium"), value: `key=${pem};`, evidence: `x ${open}` }],
       areas: ["transport"],
       verdict: "graded",
       gradeCap: null,
@@ -136,7 +136,7 @@ describe("secret redaction", () => {
     const out = JSON.stringify(r) + renderMarkdown(r);
     expect(out).not.toContain("MIIEvQIBADANBgkqhkiG9w0BAQEFAASC");
     expect(out).not.toContain("MIIEowIBAAKCAQEAzZ");
-    expect(r.findings[0]!.value).toBe("a [PEM 개인키 가림] b");
+    expect(r.findings[0]!.value).toBe("key=[PEM 개인키 가림];");
   });
 });
 

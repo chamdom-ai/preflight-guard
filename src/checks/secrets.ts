@@ -62,11 +62,12 @@ export function maskSecret(raw: string): string {
   return `${raw.slice(0, 4)}…(${raw.length}자)`;
 }
 
+export const PEM_MASK = "[PEM 개인키 가림]";
 const PEM_BLOCK = /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----|$)/g;
 
 /** Replaces every recognized token in report-bound text with its mask; a PEM key is removed whole (to the end when unterminated). */
 export function redactSecrets(text: string): string {
-  let out = text.replace(PEM_BLOCK, "[PEM 개인키 가림]");
+  let out = text.replace(PEM_BLOCK, PEM_MASK);
   for (const p of SECRET_PATTERNS) out = out.replace(p.re, (token) => (!p.accept || p.accept(token) ? maskSecret(token) : token));
   return out;
 }

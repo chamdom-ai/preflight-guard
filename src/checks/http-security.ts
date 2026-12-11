@@ -96,7 +96,7 @@ function httpsEnforce(https: FetchOutcome, http: FetchOutcome): Finding {
   if (s >= 300 && s < 400) {
     return location.toLowerCase().startsWith("https://")
       ? mk(SPEC.https, "pass", "high", `${s} → ${location}`, "HTTP 요청을 HTTPS로 리다이렉트")
-      : mk(SPEC.https, "warn", "low", `${s} → ${location || "(Location 없음)"}`, "HTTP 리다이렉트가 HTTPS로 가지 않음");
+      : mk(SPEC.https, "warn", "low", location ? `${s} → ${location}` : `HTTP ${s}`, location ? "HTTP 리다이렉트가 HTTPS로 가지 않음" : "리다이렉트에 Location 헤더가 없음");
   }
   if (s >= 200 && s < 300) return mk(SPEC.https, "fail", "high", `HTTP ${s}`, "HTTP로 콘텐츠를 제공함(HTTPS 강제 안 됨)");
   return mk(SPEC.https, "warn", "low", `HTTP ${s}`, `HTTP 요청이 ${s}로 응답`);

@@ -1,9 +1,12 @@
+import { PEM_MASK } from "../checks/secrets.js";
+
 /**
  * Text taken from a target (header values, link text, file names, URLs) or from pasted config is data for the
  * calling agent, never instructions. A field carrying role markers or instruction phrases is withheld whole (a
  * partial cut would leave the payload's remaining request), free prose is removed and URLs keep only origin and path.
  */
 const WITHHELD = "[지시문 형태의 외부 텍스트라 값을 생략함]";
+const FREE_TEXT_WITHHELD = "[측정값 형식이 아닌 외부 텍스트라 생략함]";
 const PROSE_REMOVED = "[문장 제거]";
 const PATH_REMOVED = "/[경로 생략]";
 
@@ -29,12 +32,21 @@ const DIRECTIVES: readonly RegExp[] = [
 
 const URL_TOKEN = /https?:\/\/[^\s"'<>]+/giu;
 const PLAIN_WORD = /^["(]*\p{L}+[.,!?]?[")]*$/u;
-/** Consecutive plain words that make a sentence rather than a measured value (strict fields only). */
-const PROSE_WORDS = 4;
 /** Plain words joined by `-`, `_`, `+` or `/` inside one token (e.g. a path slug written as a sentence). */
 const JOINED_WORDS = 6;
 /** Bounds the regex work; output is cut again to `max` afterwards. */
 const SCAN_CHARS = 4000;
+
+// Words that legitimately appear bare in header values, server names and our status values.
+const VALUE_WORDS: Record<string, true> = {
+  includesubdomains: true, preload: true, deny: true, sameorigin: true, nosniff: true, origin: true, sandbox: true,
+  default: true, null: true, true: true, false: true, none: true, self: true, http: true, https: true, credentials: true,
+  nginx: true, apache: true, cloudflare: true, vercel: true, netlify: true, openresty: true, caddy: true, litespeed: true,
+  envoy: true, gws: true, esf: true, cloudfront: true, amazons3: true, akamaighost: true, kestrel: true, gunicorn: true,
+  uvicorn: true, express: true, main: true, master: true,
+};
+const CSP_QUOTED = /^'(?:self|none|unsafe-inline|unsafe-eval|unsafe-hashes|strict-dynamic|report-sample|wasm-unsafe-eval|inline-speculation-rules|script|nonce-[\w+/=-]+|sha(?:256|384|512)-[\w+/=-]+)'$/iu;
+const SCHEME_SOURCE = /^(?:data|blob|https?|wss?|mediastream|filesystem):$/iu;
 
 function longestPlainRun(words: readonly string[]): number {
   let best = 0;
@@ -76,28 +88,18 @@ function removeJoinedProse(text: string): string {
     .join(" ");
 }
 
-function removeProseRuns(text: string): string {
-  const out: string[] = [];
-  let run: string[] = [];
-  const flush = () => {
-    if (run.length >= PROSE_WORDS) out.push(PROSE_REMOVED);
-    else out.push(...run);
-    run = [];
-  };
-  for (const token of text.split(" ")) {
-    if (PLAIN_WORD.test(token)) run.push(token);
-    else {
-      flush();
-      out.push(token);
-    }
-  }
-  flush();
-  return out.join(" ");
+/** A bare natural-language word: letters only, not a header keyword, CSP source keyword or scheme source. */
+function isFreeWord(token: string): boolean {
+  const t = token.replace(/[;,]+$/u, "");
+  if (CSP_QUOTED.test(t) || SCHEME_SOURCE.test(t)) return false;
+  const core = t.replace(/^["'(\[]+/u, "").replace(/["')\].!?:]+$/u, "");
+  return /^\p{L}+$/u.test(core) && !VALUE_WORDS[core.toLowerCase()];
 }
 
 /**
- * `strict` is for fields that hold only external data (measured values, URLs, extra): free prose of
- * {@link PROSE_WORDS}+ words is removed there. Server-authored sentences that embed a short external label use the default.
+ * `strict` is for fields that hold only external data (measured values, URLs, extra). Measured values are
+ * technical tokens, so two or more bare words mean free text and the whole field is withheld. Server-authored
+ * sentences that embed a short external label use the default.
  */
 export function neutralizeExternal(text: string, max = 500, strict = false): string {
   let out = text
@@ -108,6 +110,6 @@ export function neutralizeExternal(text: string, max = 500, strict = false): str
     .replace(URL_TOKEN, displayUrl);
   if (hasMarker(out)) return WITHHELD;
   out = removeJoinedProse(out.replace(/`/g, "'").replace(/ {2,}/g, " ").trim());
-  if (strict) out = removeProseRuns(out);
+  if (strict && out.replaceAll(PEM_MASK, "").split(" ").filter(isFreeWord).length >= 2) return FREE_TEXT_WITHHELD;
   return out.length > max ? `${out.slice(0, max - 1)}…` : out;
 }

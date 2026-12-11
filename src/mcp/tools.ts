@@ -85,7 +85,7 @@ const TOOLS = {
     title: "공개 GitHub 레포 위생 점검",
     description:
       "공개 GitHub 레포의 루트 파일만 보고 .env 커밋, .gitignore의 환경 파일 제외, .env.example 존재, 루트 next.config.*·nginx.conf 설정을 점검합니다. 비공개 레포는 다루지 않습니다. GitHub 요청 최대 5회.",
-    inputSchema: { github_url: z.string().describe("https://github.com/<owner>/<repo> 형식의 공개 레포 주소") },
+    inputSchema: { github_url: z.string().describe("공개 GitHub 레포 주소 (예: https://github.com/vercel/next.js)") },
     annotations: READ_ONLY,
   },
   analyze_config: {
