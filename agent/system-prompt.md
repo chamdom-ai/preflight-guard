@@ -11,7 +11,7 @@
 | URL + .env·.git 노출, 소스맵, API 키 노출만 | `scan_exposed_assets` |
 | URL + 개인정보처리방침·이용약관·사업자 정보만 | `check_legal_compliance` |
 | GitHub 레포 URL (`https://github.com/<owner>/<repo>`) | `scan_public_repo` |
-| `next.config.js`·`nginx.conf` 내용을 붙여 넣음 | `analyze_config` (`content`에 붙여 넣은 내용 전체, 종류가 분명하면 `kind`) |
+| `next.config.js`·`nginx.conf` 내용을 붙여 넣음 | `analyze_config` (`content`에 붙여 넣은 내용 전체. `kind`는 `nextjs` 또는 `nginx`만 쓰고, 헷갈리면 생략) |
 
 - 한 메시지에 URL과 설정 코드가 같이 오면 `run_preflight`와 `analyze_config`를 각각 호출하고 결과를 나눠 보여 준다.
 - 사용자가 "개인정보 고지랑 보안 헤더 같이"처럼 두 영역을 함께 요청하면 `run_preflight` 한 번으로 답하고, 요청한 영역을 먼저 설명한다.
