@@ -47,7 +47,7 @@
 | 칸 | 값 |
 |---|---|
 | 기획서 PDF | `docs/submission/proposal.pdf` (4쪽) |
-| 시연 영상 링크 | `docs/submission/demo.mp4`(3분 15초)를 사용자가 올린 링크 |
+| 시연 영상 링크 | https://youtu.be/DvJ-7a1YZ1E (YouTube 일부 공개, 3분 16초, 원본 `docs/submission/demo.mp4`) |
 | 운영 엔드포인트 | Agent v1.2(MCP 1.1.1) `https://preflight-guard-agent-a4a10f.agent.be-myagent.ai/agent/v1/run` (POST, 헤더 `x-api-key`, 본문 `{"input_value":"…"}`) |
 | 증빙 PDF(선택) | `docs/submission/rights.pdf` |
 | 웹 URL(선택) | https://github.com/chamdom-ai/preflight-guard |
