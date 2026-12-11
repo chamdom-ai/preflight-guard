@@ -75,15 +75,14 @@ async function readJson(req: IncomingMessage, res: ServerResponse): Promise<Pars
   return { ok: true, body };
 }
 
-/** The SDK's "Tool <name> not found" error repeats the caller's text; unknown names get a fixed error instead. */
-function callsUnknownTool(body: unknown): boolean {
-  const messages: unknown[] = Array.isArray(body) ? body : [body];
-  return messages.some((m) => {
-    if (typeof m !== "object" || m === null || !("method" in m) || m.method !== "tools/call") return false;
-    const params = "params" in m && typeof m.params === "object" && m.params !== null ? m.params : null;
-    const name = params && "name" in params ? params.name : null;
-    return typeof name !== "string" || !isToolName(name);
-  });
+/** The SDK's "Tool <name> not found" error repeats the caller's text, so an unknown name is replaced before dispatch. */
+function maskUnknownToolNames(body: object): void {
+  for (const m of Array.isArray(body) ? body : [body]) {
+    if (typeof m !== "object" || m === null || !("method" in m) || m.method !== "tools/call") continue;
+    if (!("params" in m) || typeof m.params !== "object" || m.params === null || !("name" in m.params)) continue;
+    const { params } = m;
+    if (typeof params.name !== "string" || !isToolName(params.name)) params.name = "unknown_tool";
+  }
 }
 
 export function createHttpServer(deps: Deps, opts: { log?: LogFn } = {}): Server {
@@ -104,10 +103,7 @@ export function createHttpServer(deps: Deps, opts: { log?: LogFn } = {}): Server
 
       const parsed = await readJson(req, res);
       if (!parsed.ok) return;
-      if (callsUnknownTool(parsed.body)) {
-        const id = !Array.isArray(parsed.body) && "id" in parsed.body ? parsed.body.id : null;
-        return send(res, 200, "application/json", JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32602, message: "Unknown tool" } }));
-      }
+      maskUnknownToolNames(parsed.body);
       const server = createMcpServer(deps, log);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => {

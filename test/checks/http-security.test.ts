@@ -160,8 +160,8 @@ describe("evaluateHttpSecurity (§4.1)", () => {
   it("fails TLS when a redirect hop before the final page negotiated TLS 1.1", () => {
     const main = outcome({ legacyTlsHop: { url: "https://old.example/", protocol: "TLSv1.1" } });
     const f = byId(evaluateHttpSecurity(main, redirectProbe, "https"));
-    expect([f["tls.version"]!.status, f["tls.version"]!.value]).toEqual(["fail", "TLSv1.1"]);
-    expect(f["tls.version"]!.evidence).toContain("old.example");
+    expect([f["tls.version"]!.status, f["tls.version"]!.value]).toEqual(["fail", "TLSv1.1 @ old.example"]);
+    expect(f["tls.version"]!.evidence).not.toContain("old.example");
   });
 
   it("keeps the legacy-hop failure when the final hop is plain HTTP", () => {

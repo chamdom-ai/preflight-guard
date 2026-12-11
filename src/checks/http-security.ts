@@ -77,7 +77,7 @@ function tlsFindings(https: FetchOutcome): Finding[] {
   // A legacy hop is measured evidence on its own; the certificate still comes from the final hop.
   const hop = https.legacyTlsHop;
   if (!hop) return [version, cert];
-  const hopFinding = mk(SPEC.tlsVersion, "fail", "high", hop.protocol, `리다이렉트 전 ${new URL(hop.url).host}에서 ${hop.protocol}로 협상됨(TLS 1.1 이하)`);
+  const hopFinding = mk(SPEC.tlsVersion, "fail", "high", `${hop.protocol} @ ${new URL(hop.url).host}`, `리다이렉트 중간 단계에서 ${hop.protocol}로 협상됨(TLS 1.1 이하)`);
   const finalPlain = !https.tls && !https.error && !https.skipped;
   return [hopFinding, finalPlain ? mk(SPEC.tlsCert, "info", "critical", null, "최종 응답이 HTTPS가 아니어서 인증서 미측정") : cert];
 }
@@ -92,7 +92,7 @@ function httpsEnforce(https: FetchOutcome, http: FetchOutcome): Finding {
     if (http.skipped) return mk(SPEC.https, "info", "high", null, "요청 한도로 생략");
     return mk(SPEC.https, "warn", "low", null, `HTTP 측정 불가: ${http.error?.message ?? "응답 없음"}`);
   }
-  const location = http.headers.location ?? "";
+  const location = absoluteLocation(http.headers.location ?? "", http.finalUrl);
   if (s >= 300 && s < 400) {
     return location.toLowerCase().startsWith("https://")
       ? mk(SPEC.https, "pass", "high", `${s} → ${location}`, "HTTP 요청을 HTTPS로 리다이렉트")
@@ -100,6 +100,16 @@ function httpsEnforce(https: FetchOutcome, http: FetchOutcome): Finding {
   }
   if (s >= 200 && s < 300) return mk(SPEC.https, "fail", "high", `HTTP ${s}`, "HTTP로 콘텐츠를 제공함(HTTPS 강제 안 됨)");
   return mk(SPEC.https, "warn", "low", `HTTP ${s}`, `HTTP 요청이 ${s}로 응답`);
+}
+
+/** Location resolved against the probed URL, so a relative redirect is judged and shown like an absolute one. */
+function absoluteLocation(location: string, base: string): string {
+  if (!location) return "";
+  try {
+    return new URL(location, base).href;
+  } catch {
+    return location;
+  }
 }
 
 const HSTS_MIN = 15_552_000;
