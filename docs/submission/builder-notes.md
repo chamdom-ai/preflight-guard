@@ -38,9 +38,19 @@
 
 ## 3. Agent 구성 (T008)
 
-- 카드: 채팅 입력 → 에이전트(모델 + 지시문 = `agent/system-prompt.md`, 도구 = MCP 도구 카드의 도구 세트) → 채팅 출력.
-- MCP 도구 카드: 서버 PreFlight Guard, 도구 6개 전부 선택.
+- 카드: 채팅 입력 → 에이전트(모델 `claude-sonnet-5-5` + 지시문 = `agent/system-prompt.md`, 도구 = MCP 도구 카드의 도구 세트) → 채팅 출력.
+- MCP 도구 카드: 서버 PreFlight Guard(릴리즈 버전에 고정), 「도구 모드」를 켜야 도구 6개 전부가 도구 세트로 나간다.
 - 시작 메시지: `agent/starter-messages.md`.
+
+## 3-1. 공모전 제출 값 (사용자가 직접 입력)
+
+| 칸 | 값 |
+|---|---|
+| 기획서 PDF | `docs/submission/proposal.pdf` (4쪽) |
+| 시연 영상 링크 | `docs/submission/demo.mp4`(3분 15초)를 사용자가 올린 링크 |
+| 운영 엔드포인트 | Agent v1.1 승인·배포 시 그 호출 주소, 아니면 v1.0 `https://preflight-guard-agent-a4ea64.agent.be-myagent.ai/agent/v1/run` (POST, 헤더 `x-api-key`, 본문 `{"input_value":"…"}`) |
+| 증빙 PDF(선택) | `docs/submission/rights.pdf` |
+| 웹 URL(선택) | https://github.com/chamdom-ai/preflight-guard |
 
 ## 4. 진행 기록
 
