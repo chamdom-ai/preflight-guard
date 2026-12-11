@@ -48,7 +48,7 @@
 |---|---|
 | 기획서 PDF | `docs/submission/proposal.pdf` (4쪽) |
 | 시연 영상 링크 | `docs/submission/demo.mp4`(3분 15초)를 사용자가 올린 링크 |
-| 운영 엔드포인트 | Agent v1.1 승인·배포 시 그 호출 주소, 아니면 v1.0 `https://preflight-guard-agent-a4ea64.agent.be-myagent.ai/agent/v1/run` (POST, 헤더 `x-api-key`, 본문 `{"input_value":"…"}`) |
+| 운영 엔드포인트 | Agent v1.2(MCP 1.1.1) `https://preflight-guard-agent-a4a10f.agent.be-myagent.ai/agent/v1/run` (POST, 헤더 `x-api-key`, 본문 `{"input_value":"…"}`) |
 | 증빙 PDF(선택) | `docs/submission/rights.pdf` |
 | 웹 URL(선택) | https://github.com/chamdom-ai/preflight-guard |
 
@@ -76,3 +76,5 @@
 | 2026-12-11 11:16 | Agent 릴리즈 v1.0 생성(1 vCPU·2 GB ×1) → 11:28 검수 완료 → 11:30 배포 → **운영 중**. 호출 주소 `https://preflight-guard-agent-a4ea64.agent.be-myagent.ai/agent/v1/run`(x-api-key 필요, 무인증 401) |
 | 2026-12-11 11:29 | 교차 리뷰 R8 지적 반영(62a0ace) → MCP 1.1.1 생성 → 11:32 검수 완료 → 배포(운영 중, 1.1.0과 병행) |
 | 2026-12-11 11:33 | Agent MCP 도구 카드를 1.1.1로 바꿔 저장, Playground 시나리오 A F 52 재확인 → Agent 릴리즈 v1.1 생성 → 검수 중 |
+| 2026-12-11 12:53 | v1.1이 1시간 19분째 검수 대기(자동 검사 통과, 승인 결정 없음) → 사용자 지시로 같은 구성(편집기 11:33 저장본, MCP 1.1.1)의 v1.2 생성 |
+| 2026-12-11 13:03 | v1.2 자동 승인(5분, 룰셋 「Agent · 플랫폼 호스팅 MCP만 쓰는 SE 통과」) → 배포 → 13:03:19 **운영 중**. 호출 주소 `https://preflight-guard-agent-a4a10f.agent.be-myagent.ai/agent/v1/run`(무인증 401). v1.0도 운영 중, v1.1은 검수 대기로 남음 |
