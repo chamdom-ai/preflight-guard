@@ -194,4 +194,22 @@ describe("createFetcher", () => {
     const out = await createFetcher(fx.options()).get("https://good.test/", opts);
     expect([out.status, out.error?.kind, out.body]).toEqual([200, "other", ""]);
   });
+
+  it("reports an unsupported Content-Encoding as an unreadable body", async () => {
+    fx = await startFixture({
+      "good.test/": (_req, res) => {
+        res.writeHead(200, { "content-type": "text/html", "content-encoding": "zstd-custom" });
+        res.end("opaque");
+      },
+    });
+    const out = await createFetcher(fx.options()).get("https://good.test/", opts);
+    expect([out.status, out.error?.kind, out.body]).toEqual([200, "other", ""]);
+  });
+
+  it("does not count a request that never left because DNS timed out", async () => {
+    fx = await startFixture({});
+    const f = createFetcher(fx.options({ resolve: () => new Promise<string[]>(() => {}), timeoutMs: 50 }));
+    expect((await f.get("https://good.test/", opts)).error?.kind).toBe("timeout");
+    expect(f.used()).toBe(0);
+  });
 });

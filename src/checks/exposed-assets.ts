@@ -40,7 +40,8 @@ const ENV_LINE = /^[ \t]*(?:export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*\S/
 /** R2.1: .env/.git count as exposed only when the content proves it (SPA catch-all HTML does not). */
 export function judgePathResponse(path: SensitivePath, o: FetchOutcome): Finding {
   const { id, title } = PATH_META[path];
-  if (o.status === null) return mk(id, "exposure", title, "info", "low", null, unmeasured(o), null, []);
+  // Only a 200 needs the body as proof; an unreadable 200 body proves neither exposure nor absence.
+  if (o.status === null || (o.error && o.status === 200)) return mk(id, "exposure", title, "info", "low", null, unmeasured(o), null, []);
   const status = `HTTP ${o.status}`;
   if (path === "/robots.txt" || path === "/sitemap.xml") {
     const present = o.status === 200 && !looksLikeHtml(o);
@@ -77,7 +78,7 @@ export function judgeSourceMap(o: FetchOutcome, mapUrl: string): Finding {
   if (mapUrl.startsWith("data:")) {
     return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "warn", "medium", "inline", "번들에 인라인 소스맵이 포함됨(원본 코드 노출)", "프로덕션 빌드에서 소스맵 생성을 끄거나 외부 공개를 막으세요.", ["path.sourcemap"]);
   }
-  if (o.status === null) return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", mapUrl, unmeasured(o), null, []);
+  if (o.status === null || (o.error && o.status === 200)) return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", mapUrl, unmeasured(o), null, []);
   let sources = -1;
   if (o.status === 200) {
     try {
@@ -93,13 +94,19 @@ export function judgeSourceMap(o: FetchOutcome, mapUrl: string): Finding {
 }
 
 export function sourceMapNotReferenced(scanned: number): Finding {
-  return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "pass", "medium", null, scanned > 0 ? `번들 ${scanned}개에 sourceMappingURL 없음` : "점검할 번들 없음", null, []);
+  return scanned > 0
+    ? mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "pass", "medium", null, `번들 ${scanned}개에 sourceMappingURL 없음`, null, [])
+    : mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", null, "점검한 번들 없음", null, []);
 }
 
 /** One finding per secret type (fixed order); a single pass finding when nothing was found. */
 export function secretFindings(hits: SecretHit[], scannedCount = 0): Finding[] {
   if (hits.length === 0) {
-    return [mk("secret.scan", "secrets", "번들 속 시크릿", "pass", "critical", null, scannedCount > 0 ? `스크립트 ${scannedCount}개에서 키 패턴 미발견` : "점검한 스크립트 없음", null, [])];
+    return [
+      scannedCount > 0
+        ? mk("secret.scan", "secrets", "번들 속 시크릿", "pass", "critical", null, `본문·스크립트 ${scannedCount}개에서 키 패턴 미발견`, null, [])
+        : mk("secret.scan", "secrets", "번들 속 시크릿", "info", "critical", null, "점검한 본문·스크립트 없음", null, []),
+    ];
   }
   const byType = new Map<string, SecretHit[]>();
   for (const h of hits) {

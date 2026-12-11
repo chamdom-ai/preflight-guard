@@ -15,7 +15,7 @@ import { findSecrets, type SecretHit } from "./checks/secrets.js";
 import { LIMITS, PROBE_ORIGIN } from "./core/constants.js";
 import { type AreaId, type Finding, type Report, type Stack, ToolError, type ToolName } from "./core/types.js";
 import { CallLimiter, type HostRateLimiter } from "./net/rate-limit.js";
-import { createFetcher, type Fetcher, type FetcherOptions, type FetchOutcome, withTimeout } from "./net/safe-fetch.js";
+import { createFetcher, type Fetcher, type FetcherOptions, type FetchOutcome, isLegacyTls, withTimeout } from "./net/safe-fetch.js";
 import { bareHost, defaultResolver, isBlockedIp, normalizeTargetUrl, resolvePublic } from "./net/target.js";
 import { buildReport } from "./report/build.js";
 import { detectStack } from "./report/stack.js";
@@ -105,13 +105,11 @@ interface MainStage {
   gradeCap: "F" | null;
 }
 
-const MODERN_TLS: Record<string, true> = { "TLSv1.2": true, "TLSv1.3": true };
-
 /** design §9 main-stage table, rows 1–6 in order. Returns a cause string when unmeasurable. */
 function decide(main: FetchOutcome, probe: FetchOutcome): MainStage | string {
   if (main.status !== null && isBotChallenge(main)) return `봇 차단(챌린지) 응답: HTTP ${main.status}`;
-  // D-006: a negotiated TLS 1.1 or lower is as fatal as a failed handshake.
-  if (main.status !== null) return { mode: "https", main, probe, gradeCap: main.tls?.protocol && !MODERN_TLS[main.tls.protocol] ? "F" : null };
+  // D-006: TLS 1.1 or lower — on the final hop or any redirect before it — is as fatal as a failed handshake.
+  if (main.status !== null) return { mode: "https", main, probe, gradeCap: isLegacyTls(main.tls?.protocol) || main.legacyTlsHop ? "F" : null };
   const kind = main.error?.kind ?? "";
   const probeUsable = probe.status !== null && !isBotChallenge(probe);
   const probe2xx = probeUsable && probe.status! >= 200 && probe.status! < 300;

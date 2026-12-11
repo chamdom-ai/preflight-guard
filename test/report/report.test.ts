@@ -88,6 +88,13 @@ describe("buildFixes", () => {
     expect(express.code).not.toContain("Strict-Transport-Security");
     expect(express.code).not.toContain("helmet");
   });
+
+  it("amends an existing but weak policy instead of replacing it", () => {
+    const weak = { ...f("header.csp", "warn", "low"), value: "default-src 'self' https://cdn.example 'unsafe-inline'" };
+    const fixes = buildFixes([weak], ["express", "nginx"]);
+    expect(fixes.some((x) => x.code.includes("Content-Security-Policy"))).toBe(false);
+    expect(fixes.find((x) => x.key === "header.csp.amend")!.code).toContain("https://cdn.example");
+  });
 });
 
 describe("secret redaction", () => {
@@ -109,6 +116,27 @@ describe("secret redaction", () => {
     });
     for (const s of [JSON.stringify(r), renderMarkdown(r)]) expect(s).not.toContain(token);
     expect(r.findings[0]!.value).toContain("sk-p…");
+  });
+
+  it("removes a whole PEM private key block, even unterminated", () => {
+    const pem = ["-----BEGIN PRIVATE", " KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE", " KEY-----"].join("");
+    const open = ["-----BEGIN RSA PRIVATE", " KEY-----\nMIIEowIBAAKCAQEAzZ"].join("");
+    const r = buildReport({
+      tool: "analyze_config",
+      target: "config:nginx",
+      findings: [{ ...f("header.csp", "pass", "medium"), value: `a ${pem} b`, evidence: `x ${open}` }],
+      areas: ["transport"],
+      verdict: "graded",
+      gradeCap: null,
+      detected: null,
+      requests: { used: 0, limit: 0 },
+      startedAt: 0,
+      now: 0,
+    });
+    const out = JSON.stringify(r) + renderMarkdown(r);
+    expect(out).not.toContain("MIIEvQIBADANBgkqhkiG9w0BAQEFAASC");
+    expect(out).not.toContain("MIIEowIBAAKCAQEAzZ");
+    expect(r.findings[0]!.value).toBe("a [PEM 개인키 가림] b");
   });
 });
 

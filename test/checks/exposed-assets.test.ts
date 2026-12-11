@@ -78,4 +78,19 @@ describe("secretFindings (R2.2)", () => {
     ]);
     expect(secretFindings([], 3)).toMatchObject([{ id: "secret.scan", status: "pass" }]);
   });
+
+  it("does not pass anything when nothing was scanned", () => {
+    expect(secretFindings([], 0)).toMatchObject([{ id: "secret.scan", status: "info" }]);
+    expect(sourceMapNotReferenced(0)).toMatchObject({ status: "info" });
+  });
+});
+
+describe("unreadable bodies", () => {
+  const broken = outcome({ status: 200, body: "", error: { kind: "other", message: "응답 본문을 끝까지 받지 못함" } });
+  it.each(["/.env", "/.git/HEAD"] as const)("a 200 with an unreadable body leaves %s unmeasured", (path) => {
+    expect(judgePathResponse(path, broken)).toMatchObject({ status: "info" });
+  });
+  it("leaves the source map unmeasured", () => {
+    expect(judgeSourceMap(broken, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
+  });
 });

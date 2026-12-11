@@ -42,9 +42,12 @@ function tlsFindings(https: FetchOutcome): Finding[] {
   const kind = https.error?.kind;
   if (https.tls) {
     const proto = https.tls.protocol ?? "알 수 없음";
-    const version = MODERN_TLS[proto]
-      ? mk(SPEC.tlsVersion, "pass", "high", proto, `${proto} 협상`)
-      : mk(SPEC.tlsVersion, "fail", "high", proto, `${proto}로 협상됨(TLS 1.1 이하)`);
+    const hop = https.legacyTlsHop;
+    const version = hop
+      ? mk(SPEC.tlsVersion, "fail", "high", hop.protocol, `리다이렉트 전 ${new URL(hop.url).host}에서 ${hop.protocol}로 협상됨(TLS 1.1 이하)`)
+      : MODERN_TLS[proto]
+        ? mk(SPEC.tlsVersion, "pass", "high", proto, `${proto} 협상`)
+        : mk(SPEC.tlsVersion, "fail", "high", proto, `${proto}로 협상됨(TLS 1.1 이하)`);
     const days = https.tls.daysRemaining;
     const cert =
       days === null

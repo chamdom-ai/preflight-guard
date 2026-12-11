@@ -191,19 +191,31 @@ function legalSnippet(keys: Set<string>): FixSnippet {
 }
 
 /**
- * Header fixes are merged into one snippet per stack (only the missing headers);
- * other fixes appear once, in the order their findings appear.
+ * Header fixes are merged into one snippet per stack and cover only headers that are absent;
+ * a header that exists but is weak gets a targeted amendment note instead of a replacement.
+ * Other fixes appear once, in the order their findings appear.
  */
 export function buildFixes(findings: Finding[], stacks: Target[]): FixSnippet[] {
   const keys = new Set<string>();
-  for (const f of findings) if (f.status === "fail" || f.status === "warn") for (const k of f.fixKeys) keys.add(k);
-  const headers = HEADER_VALUES.filter(([k]) => keys.has(k));
+  const absent = new Set<string>();
+  const amend: FixSnippet[] = [];
+  for (const f of findings) {
+    if (f.status !== "fail" && f.status !== "warn") continue;
+    for (const k of f.fixKeys) {
+      keys.add(k);
+      if (!HEADER_VALUES.some(([h]) => h === k)) continue;
+      if (f.value === null) absent.add(k);
+      else if (f.recommendation) amend.push({ key: `${k}.amend`, stack: "generic", title: `${f.title} 조정(기존 값 유지)`, language: "text", code: `현재 값: ${f.value}\n${f.recommendation}` });
+    }
+  }
+  const headers = HEADER_VALUES.filter(([k]) => absent.has(k));
   const hideVersion = keys.has("header.disclosure");
   const fixes: FixSnippet[] = [];
   for (const stack of stacks) {
     const snippet = headerSnippet(stack, headers, hideVersion);
     if (snippet) fixes.push(snippet);
   }
+  fixes.push(...amend);
   const headerCovered = stacks.some((s) => s !== "generic" && s !== "vercel" && s !== "cloudflare");
   for (const key of keys) {
     if (HEADER_VALUES.some(([k]) => k === key)) continue;

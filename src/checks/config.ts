@@ -21,8 +21,10 @@ function mk(
 }
 
 export function detectConfigKind(content: string): ConfigKind | null {
-  if (/\bserver\s*\{|\blocation\s+[^{;]{0,200}\{|\badd_header\s+\S|\blisten\s+\d+/.test(content)) return "nginx";
-  if (/module\.exports|export\s+default|nextConfig|NextConfig|async\s+headers\s*\(|images\s*:\s*\{/.test(content)) return "nextjs";
+  // Judge only active code: a commented example of the other format must not pick the analyzer.
+  const code = stripJsComments(stripNginxComments(content));
+  if (/\bserver\s*\{|\blocation\s+[^{;]{0,200}\{|\badd_header\s+\S|\blisten\s+\d+/.test(code)) return "nginx";
+  if (/module\.exports|export\s+default|nextConfig|NextConfig|async\s+headers\s*\(|images\s*:\s*\{/.test(code)) return "nextjs";
   return null;
 }
 
@@ -30,12 +32,15 @@ export function detectConfigKind(content: string): ConfigKind | null {
 function headerValue(content: string, kind: ConfigKind, name: string): string | null {
   const escaped = name.replace(/-/g, "\\-");
   if (kind === "nginx") {
-    // Bounded, unambiguous value branches keep malformed input (no closing `;`) linear.
-    const m = new RegExp(`add_header\\s+["']?${escaped}["']?\\s+(?:"([^"]{0,4000})"|'([^']{0,4000})'|([^\\s;"'][^;]{0,2000}))`, "i").exec(content);
+    // Each branch starts on a distinct character and is bounded by the 100 KB input cap, so a missing `;` stays linear.
+    const m = new RegExp(`add_header\\s+["']?${escaped}["']?\\s+(?:"([^"]{0,100000})"|'([^']{0,100000})'|([^\\s;"'][^;]{0,100000}))`, "i").exec(content);
     if (!m) return null;
-    return m[1] ?? m[2] ?? (m[3] ?? "").replace(/\s+always\s*$/i, "").trim();
+    if (m[1] !== undefined || m[2] !== undefined) return m[1] ?? m[2]!;
+    // trim + an end-anchored test instead of /\s+always\s*$/, which backtracks quadratically on long whitespace runs.
+    const value = (m[3] ?? "").trim();
+    return /\salways$/i.test(value) ? value.slice(0, -6).trim() : value;
   }
-  const m = new RegExp(`["'\`]${escaped}["'\`][ \\t]{0,20},?\\s{0,40}(?:value\\s{0,10}:\\s{0,10})?(?:"([^"]{0,4000})"|'([^']{0,4000})'|\`([^\`]{0,4000})\`)`, "i").exec(content);
+  const m = new RegExp(`["'\`]${escaped}["'\`][ \\t]{0,20},?\\s{0,40}(?:value\\s{0,10}:\\s{0,10})?(?:"([^"]{0,100000})"|'([^']{0,100000})'|\`([^\`]{0,100000})\`)`, "i").exec(content);
   if (m) return m[1] ?? m[2] ?? m[3] ?? "";
   return new RegExp(`["'\`]${escaped}["'\`]`, "i").test(content) ? "" : null;
 }
@@ -152,7 +157,9 @@ function corsFinding(content: string, kind: ConfigKind): Finding {
 
 function nextFindings(content: string): Finding[] {
   const wildcardImages =
-    /remotePatterns[\s\S]{0,600}?hostname\s*:\s*["'`][^"'`\n]{0,253}\*/.test(content) || /domains\s*:\s*\[[^\]]{0,2000}?["'`][^"'`\]\n]{0,253}\*/.test(content);
+    /remotePatterns[\s\S]{0,600}?hostname\s*:\s*["'`][^"'`\n]{0,253}\*/.test(content) ||
+    /remotePatterns[\s\S]{0,600}?["'`]https?:\/\/[^"'`/\s]{0,253}\*/.test(content) ||
+    /domains\s*:\s*\[[^\]]{0,2000}?["'`][^"'`\]\n]{0,253}\*/.test(content);
   const svg = /dangerouslyAllowSVG\s*:\s*true/.test(content);
   const poweredOff = /poweredByHeader\s*:\s*false/.test(content);
   const sourceMaps = /productionBrowserSourceMaps\s*:\s*true/.test(content);

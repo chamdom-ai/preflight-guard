@@ -1,0 +1,50 @@
+# Be My Agent Builder 확인 기록
+
+확인일: 2026-12-11 (KST). 출처는 공모전 페이지(https://arena.aifactory.space/bemyagent, 공지·FAQ)와 빌더 문서(https://docs.be-myagent.ai/provider-guide).
+
+## 1. 빌더가 요구하는 구성 (T013)
+
+| 항목 | 확인 내용 | 출처 |
+|---|---|---|
+| MCP 서버 위치 | 직접 만든 MCP 서버는 빌더 콘솔 「MCP Server 배포」(Git 소스 빌드 또는 이미지)로 빌더 안에 올려 연결. 별도 서버의 에이전트를 빌더에 연결하는 방식은 허용 안 됨 | 공모전 FAQ 「직접 운영하는 외부 MCP 서버를 연결해도 되나요?」 |
+| 서버 요건 | Streamable HTTP. 컨테이너 포트 1024~65535, 8080 불가, 비우면 8000. 환경 변수 `PORT` 설정 불가. Git 소스 빌드는 Dockerfile 필요 | 빌더 문서 MCP Server |
+| 배포 절차 | MCP Server 생성 → 릴리즈 생성 → 운영자 보안 검수 → 배포하기 → 「운영 중」. Agent도 같은 절차 | 빌더 문서 MCP Server·릴리즈 |
+| 검수 시간 | 10분~9시간. 12/12 13:00까지 요청한 건만 마감 전 처리 보장 | 공모전 FAQ |
+| 도구 정의 | 릴리즈 생성 시 도구 이름·설명·입력 형식 고정. 바꾸려면 새 릴리즈 | 빌더 문서 MCP Server |
+| 운영 엔드포인트 | 빌더에 배포한 Agent 릴리즈 주소. 심사용 API 키는 빌더가 일괄 발급 | 공모전 개발·제출, FAQ |
+| 비용 | 참가팀 자원 사용료 없음. AI 토큰은 팀별 한도(공동 추가 지원) | FAQ, 공지 |
+| 마켓플레이스 | 심사에 공개 등록 불필요 | FAQ |
+
+결론: 계획 가정 A1(외부 MCP URL 연결)과 달라 VPS 배포(D-004)를 빌더 MCP Server 배포(D-010)로 바꿨다. VPS·도메인·DNS 작업은 없다.
+
+## 2. MCP Server 등록 값 (T007)
+
+| 항목 | 값 |
+|---|---|
+| 유형 | Git 소스 빌드 |
+| MCP Server 이름 | PreFlight Guard |
+| Slug | preflight-guard |
+| 설명 | 런칭 전 웹서비스 1분 비침습 보안·컴플라이언스 점검 도구 6종(보안 헤더·TLS, 노출 경로·번들 키, 법적 고지, 공개 레포, 설정 코드) |
+| Git URL | https://github.com/chamdom-ai/preflight-guard |
+| 브랜치/ref | main |
+| Dockerfile 경로 | Dockerfile |
+| 저장소 인증 토큰 | 없음(공개 저장소) |
+| 환경 변수·시크릿 | 없음 |
+| 컨테이너 포트 | 8000 |
+
+릴리즈 내용(검수자에게 보이는 설명):
+
+> 공개 웹서비스의 런칭 전 기초 점검 도구입니다. 사용자가 준 공개 URL에 GET 요청만 호출당 최대 10회 보내 응답 헤더·TLS·노출 경로·스크립트·법적 고지 링크를 확인합니다. 요청 본문이나 사용자 데이터를 외부로 보내지 않습니다. localhost·사설망·클라우드 메타데이터 주소는 DNS 해석 결과까지 확인해 차단하고, 같은 호스트는 60초에 30회로 제한합니다. 공개 GitHub 레포 점검은 api.github.com·raw.githubusercontent.com만 조회합니다. 찾은 키는 앞 4자리만 표시하고 로그에는 도구·출처·소요 시간·결과만 남깁니다.
+
+## 3. Agent 구성 (T008)
+
+- 카드: 채팅 입력 → 에이전트(모델 + 지시문 = `agent/system-prompt.md`, 도구 = MCP 도구 카드의 도구 세트) → 채팅 출력.
+- MCP 도구 카드: 서버 PreFlight Guard, 도구 6개 전부 선택.
+- 시작 메시지: `agent/starter-messages.md`.
+
+## 4. 진행 기록
+
+| 시각 | 내용 |
+|---|---|
+| 2026-12-11 09:45 | 공모전 페이지 로그인 확인, FAQ·공지·빌더 문서 확인(이 문서 §1) |
+| 2026-12-11 10:20 | 공개 레포 chamdom-ai/preflight-guard 생성·push (commit 13b423b) |

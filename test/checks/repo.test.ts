@@ -132,4 +132,14 @@ describe("scanPublicRepo (R4)", () => {
     const by = byId((await scanPublicRepo(f, "https://github.com/acme/web")).findings);
     expect([by["repo.env_committed"]!.status, by["repo.env_committed"]!.value]).toEqual(["fail", ".env.defaults"]);
   });
+
+  it("treats a listing at the 1,000-entry API cap as incomplete", async () => {
+    const names = Array.from({ length: 1000 }, (_, i) => `file-${i}.txt`);
+    const out = await scanPublicRepo(fakeFetcher({ [API]: meta, [`${API}/contents/?ref=main`]: listing(names) }), "https://github.com/acme/web");
+    expect(out.unmeasurable).toBe(true);
+  });
+
+  it("rejects a GitHub URL carrying credentials", () => {
+    expect(() => parseGithubUrl("https://user:pw@github.com/acme/web")).toThrow(expect.objectContaining({ code: "INVALID_URL" }));
+  });
 });

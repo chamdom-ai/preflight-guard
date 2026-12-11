@@ -128,9 +128,22 @@ describe("analyzeConfig (R6)", () => {
     expect(next["header.disclosure"]!.status).toBe("warn");
   });
 
-  it("flags a wildcard subdomain in remotePatterns (R6.2)", () => {
-    const f = byId(analyzeConfig('module.exports = { images: { remotePatterns: [{ protocol: "https", hostname: "**.example.com" }] } };').findings);
-    expect(f["config.next.images"]!.status).toBe("warn");
+  it.each([
+    ['module.exports = { images: { remotePatterns: [{ protocol: "https", hostname: "**.example.com" }] } };'],
+    ['module.exports = { images: { remotePatterns: [new URL("https://**.example.com/**")] } };'],
+  ])("flags a wildcard host in remotePatterns (R6.2) %#", (content) => {
+    expect(byId(analyzeConfig(content).findings)["config.next.images"]!.status).toBe("warn");
+  });
+
+  it("detects the kind from active code, not a commented example", () => {
+    const next = "// nginx 예시: server { listen 80; add_header X-Frame-Options DENY; }\nmodule.exports = { poweredByHeader: false };";
+    expect(analyzeConfig(next).kind).toBe("nextjs");
+  });
+
+  it("reads a long quoted nginx header value", () => {
+    const csp = `default-src 'self'; img-src ${"https://cdn.example ".repeat(300)}`;
+    const f = byId(analyzeConfig(`server {\n  add_header Content-Security-Policy "${csp}" always;\n}`, "nginx").findings);
+    expect(f["header.csp"]!.status).toBe("pass");
   });
 
   it.each([

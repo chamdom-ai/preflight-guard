@@ -156,6 +156,13 @@ describe("evaluateHttpSecurity (§4.1)", () => {
     expect([f["tls.version"]!.status, f["tls.version"]!.severity]).toEqual(["fail", "high"]);
     expect([f["tls.cert"]!.status, f["tls.cert"]!.severity]).toEqual(["warn", "medium"]);
   });
+
+  it("fails TLS when a redirect hop before the final page negotiated TLS 1.1", () => {
+    const main = outcome({ legacyTlsHop: { url: "https://old.example/", protocol: "TLSv1.1" } });
+    const f = byId(evaluateHttpSecurity(main, redirectProbe, "https"));
+    expect([f["tls.version"]!.status, f["tls.version"]!.value]).toEqual(["fail", "TLSv1.1"]);
+    expect(f["tls.version"]!.evidence).toContain("old.example");
+  });
 });
 
 describe("isBotChallenge (R5.5)", () => {

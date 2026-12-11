@@ -22,7 +22,7 @@ export function parseGithubUrl(input: string): { owner: string; repo: string } {
   const host = url.hostname.toLowerCase();
   // Exactly /<owner>/<repo>, optionally ending in ".git" or "/"; no query, fragment or deeper path.
   const m = /^\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/.exec(url.pathname);
-  if (url.protocol !== "https:" || (host !== "github.com" && host !== "www.github.com") || url.port || url.search || url.hash || !m) throw invalid();
+  if (url.protocol !== "https:" || url.username || url.password || (host !== "github.com" && host !== "www.github.com") || url.port || url.search || url.hash || !m) throw invalid();
   return { owner: m[1]!, repo: m[2]! };
 }
 
@@ -108,6 +108,8 @@ export async function scanPublicRepo(fetcher: Fetcher, url: string, token?: stri
   // Absence of .env is only inferred from a complete, successful root listing.
   const parsed: unknown = listing.status === 200 && !listing.truncated && !listing.error ? json<unknown>(listing) : null;
   if (!Array.isArray(parsed)) return unreachable(listing, "루트 파일 목록을 받지 못함");
+  // The Contents API lists at most 1,000 entries; at the cap, absence of .env cannot be proven.
+  if (parsed.length >= 1000) return unreachable(listing, "루트 항목이 1,000개 이상이라 목록이 잘렸을 수 있음");
   const entries = parsed.filter((e): e is { name: string; type?: string } => typeof e === "object" && e !== null && typeof e.name === "string");
   const files = entries.filter((e) => e.type === "file").map((e) => e.name).sort();
   const has = (name: string) => files.includes(name);
@@ -122,7 +124,7 @@ export async function scanPublicRepo(fetcher: Fetcher, url: string, token?: stri
   let gitignore: string | null = null;
   if (has(".gitignore")) {
     const g = await raw(branch, ".gitignore");
-    gitignore = g.status === 200 ? g.body : null;
+    gitignore = g.status === 200 && !g.error && !g.truncated ? g.body : null;
   }
   if (!has(".gitignore")) {
     findings.push(mk("repo.gitignore", ".gitignore", "warn", "medium", null, ".gitignore 없음", ".gitignore를 추가하세요.", ["repo.gitignore"]));

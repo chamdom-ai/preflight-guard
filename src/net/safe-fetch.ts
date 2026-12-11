@@ -47,6 +47,15 @@ export interface FetchOutcome {
   tls: TlsInfo | null;
   error: { kind: FetchErrorKind; message: string } | null;
   skipped: "budget" | null;
+  /** Set when an earlier redirect hop negotiated TLS 1.1 or lower (the final hop's `tls` may look modern). */
+  legacyTlsHop?: { url: string; protocol: string };
+}
+
+const MODERN_TLS: Record<string, true> = { "TLSv1.2": true, "TLSv1.3": true };
+
+/** True for a negotiated protocol older than TLS 1.2. */
+export function isLegacyTls(protocol: string | null | undefined): boolean {
+  return Boolean(protocol) && !MODERN_TLS[protocol!];
 }
 
 export interface Fetcher {
@@ -199,6 +208,7 @@ export function createFetcher(o: FetcherOptions): Fetcher {
       return out;
     }
     if (resolved === "timeout") {
+      used--;
       out.error = { kind: "timeout", message: "DNS 응답 시간 초과" };
       return out;
     }
@@ -210,6 +220,7 @@ export function createFetcher(o: FetcherOptions): Fetcher {
     // The per-request timeout covers DNS too, and the call deadline is rechecked before connecting.
     const timeoutMs = Math.min(o.timeoutMs - (Date.now() - startedAt), o.deadline - Date.now());
     if (timeoutMs <= 0) {
+      used--;
       out.error = { kind: "timeout", message: "요청 시간 한도 초과" };
       return out;
     }
@@ -265,7 +276,13 @@ export function createFetcher(o: FetcherOptions): Fetcher {
         finish(base);
         return;
       }
-      const decoder = decoderFor(res.headers["content-encoding"]);
+      const encoding = (res.headers["content-encoding"] ?? "").trim().toLowerCase();
+      const decoder = decoderFor(encoding);
+      if (encoding && encoding !== "identity" && !decoder) {
+        finish({ ...base, body: "", truncated: false, error: { kind: "other", message: `지원하지 않는 압축 형식(${encoding.slice(0, 40)})` } });
+        res.destroy();
+        return;
+      }
       const stream: NodeJS.ReadableStream = decoder ? res.pipe(decoder) : res;
       const chunks: Buffer[] = [];
       let size = 0;
@@ -309,6 +326,8 @@ export function createFetcher(o: FetcherOptions): Fetcher {
       let current = rawUrl;
       let headers = opts.headers;
       let origin: string | null = null;
+      let legacy: FetchOutcome["legacyTlsHop"];
+      const finalize = (out: FetchOutcome): FetchOutcome => (legacy && out.legacyTlsHop === undefined ? { ...out, legacyTlsHop: legacy } : out);
       for (let hop = 0; ; hop++) {
         let url: URL;
         try {
@@ -316,7 +335,7 @@ export function createFetcher(o: FetcherOptions): Fetcher {
         } catch (e) {
           const out = emptyOutcome(rawUrl, redirects, current);
           out.error = { kind: "blocked", message: e instanceof ToolError ? e.message : "허용되지 않는 주소" };
-          return out;
+          return finalize(out);
         }
         origin ??= url.origin;
         // Credentials never follow a redirect to another origin; the CORS probe Origin header may.
@@ -324,12 +343,13 @@ export function createFetcher(o: FetcherOptions): Fetcher {
         const canFollow = hop < opts.followRedirects;
         const out = await single(url, rawUrl, [...redirects], opts.maxBytes, headers);
         const location = out.headers.location;
-        if (!canFollow || out.status === null || !REDIRECT_STATUSES[out.status] || !location) return out;
+        if (!canFollow || out.status === null || !REDIRECT_STATUSES[out.status] || !location) return finalize(out);
+        if (!legacy && isLegacyTls(out.tls?.protocol)) legacy = { url: url.href, protocol: out.tls!.protocol! };
         let next: string;
         try {
           next = new URL(location, url).href;
         } catch {
-          return out;
+          return finalize(out);
         }
         redirects.push(url.href);
         current = next;
