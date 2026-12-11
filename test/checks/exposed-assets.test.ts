@@ -99,5 +99,7 @@ describe("unreadable bodies", () => {
     expect(judgePathResponse("/.env", env)).toMatchObject({ status: "info" });
     const map = outcome({ status: 200, headers: { "content-type": "application/json" }, body: '{"version":3,"mappings":"AAAA;', truncated: true });
     expect(judgeSourceMap(map, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
+    const lookalike = outcome({ status: 200, headers: { "content-type": "application/json" }, body: '{"title":"sources","pad":"xxx', truncated: true });
+    expect(judgeSourceMap(lookalike, "https://site.example/a.js.map")).toMatchObject({ status: "info" });
   });
 });

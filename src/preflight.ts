@@ -114,9 +114,10 @@ function decide(main: FetchOutcome, probe: FetchOutcome): MainStage | string {
   const kind = main.error?.kind ?? "";
   const probeUsable = probe.status !== null && !isBotChallenge(probe);
   const probe2xx = probeUsable && probe.status! >= 200 && probe.status! < 300;
-  if (TLS_FATAL[kind]) return { mode: probeUsable ? "http" : "none", main, probe, gradeCap: "F" };
+  // A measured legacy hop is a definitive TLS failure even when the destination then fails.
+  if (TLS_FATAL[kind] || main.legacyTlsHop) return { mode: probeUsable ? "http" : "none", main, probe, gradeCap: "F" };
   if (kind === "refused" && probe2xx) return { mode: "http", main, probe, gradeCap: "F" };
-  if ((kind === "timeout" || kind === "reset" || kind === "other") && probe2xx) return { mode: "http", main, probe, gradeCap: legacyCap };
+  if ((kind === "timeout" || kind === "reset" || kind === "other") && probe2xx) return { mode: "http", main, probe, gradeCap: null };
   if (kind === "dns") return "도메인을 찾을 수 없음(DNS)";
   return `HTTPS: ${describe(main)} / HTTP: ${describe(probe)}`;
 }

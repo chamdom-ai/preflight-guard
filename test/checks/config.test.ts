@@ -139,13 +139,18 @@ describe("analyzeConfig (R6)", () => {
     ["// nginx 예시: server { listen 80; add_header X-Frame-Options DENY; }\nmodule.exports = { poweredByHeader: false };", "nextjs"],
     ["/* # build notes */\nmodule.exports = {};", "nextjs"],
     ["# module.exports = {}\nserver { listen 443 ssl; }", "nginx"],
+    ["# template /*\nserver { listen 443 ssl; }", "nginx"],
   ])("detects the kind from active code, not comments %#", (content, kind) => {
     expect(analyzeConfig(content).kind).toBe(kind);
   });
 
-  it("ignores wildcards outside the remotePatterns host", () => {
-    const content = 'module.exports = { images: { remotePatterns: [{ protocol: "https", hostname: "cdn.example", pathname: "/img/**" }] }, env: { CB: "https://*.other.example/x" } };';
-    expect(byId(analyzeConfig(content).findings)["config.next.images"]!.status).toBe("pass");
+  it.each([
+    ['module.exports = { images: { remotePatterns: [{ protocol: "https", hostname: "cdn.example", pathname: "/img/**" }] }, env: { CB: "https://*.other.example/x" } };', "pass"],
+    ['module.exports = { images: { domains: ["cdn.example"] }, custom: { domains: ["*"] } };', "pass"],
+    [`module.exports = { images: { remotePatterns: [{ hostname: "**" }, ${'{ hostname: "a.example", pathname: "/x" }, '.repeat(120)}] } };`, "warn"],
+    ['module.exports = { images: { remotePatterns: [{ hostname: "a.example", pathname: "/]" }, { hostname: "*.b.example" }] } };', "warn"],
+  ])("judges only images.remotePatterns / images.domains hosts %#", (content, status) => {
+    expect(byId(analyzeConfig(content).findings)["config.next.images"]!.status).toBe(status);
   });
 
   it("reads a long quoted nginx header value", () => {

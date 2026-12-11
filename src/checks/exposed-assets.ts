@@ -91,7 +91,8 @@ export function judgeSourceMap(o: FetchOutcome, mapUrl: string): Finding {
       if (Array.isArray(json.sources)) sources = json.sources.length;
     } catch {
       if (o.truncated) {
-        if (!o.body.includes('"sources"')) return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", mapUrl, "소스맵이 커서 앞부분만 확인함(판단 불가)", null, []);
+        // Only a `"sources": [` property proves a map; the word as a value does not.
+        if (!/"sources"\s*:\s*\[/.test(o.body)) return mk("path.sourcemap", "exposure", SOURCEMAP_TITLE, "info", "medium", mapUrl, "소스맵이 커서 앞부분만 확인함(판단 불가)", null, []);
         sources = 0;
       }
     }

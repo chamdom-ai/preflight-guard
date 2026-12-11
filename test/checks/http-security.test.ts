@@ -168,6 +168,12 @@ describe("evaluateHttpSecurity (§4.1)", () => {
     const main = outcome({ tls: null, legacyTlsHop: { url: "https://old.example/", protocol: "TLSv1" } });
     expect(byId(evaluateHttpSecurity(main, redirectProbe, "https"))["tls.version"]!.status).toBe("fail");
   });
+
+  it("keeps the final certificate failure next to a legacy hop", () => {
+    const main = outcome({ status: null, tls: null, error: { kind: "tls-cert", message: "인증서 만료" }, legacyTlsHop: { url: "https://old.example/", protocol: "TLSv1.1" } });
+    const f = byId(evaluateHttpSecurity(main, redirectProbe, "http-fallback"));
+    expect([f["tls.version"]!.status, f["tls.cert"]!.status, f["tls.cert"]!.severity]).toEqual(["fail", "fail", "critical"]);
+  });
 });
 
 describe("isBotChallenge (R5.5)", () => {

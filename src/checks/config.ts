@@ -24,13 +24,39 @@ const NGINX_SIGNAL = /\bserver\s*\{|\blocation\s+[^{;]{0,200}\{|\badd_header\s+\
 const NEXT_SIGNAL = /module\.exports|export\s+default|nextConfig|NextConfig|async\s+headers\s*\(|images\s*:\s*\{/;
 
 export function detectConfigKind(content: string): ConfigKind | null {
-  // Judge only active code, each language with its own comment rules: a commented example of
-  // the other format must not pick the analyzer. nginx signals must also survive JS comment
-  // removal so `// server { … }` inside a Next.js file does not count.
+  // Judge only active code, each language with its own comment rules: a commented example of the
+  // other format must not pick the analyzer. nginx signals must also survive JS comment removal only
+  // when the text also looks like Next.js (so `// server { … }` in next.config.js does not count).
   const js = stripJsComments(content);
-  if (NGINX_SIGNAL.test(stripNginxComments(content)) && NGINX_SIGNAL.test(js)) return "nginx";
-  if (NEXT_SIGNAL.test(js)) return "nextjs";
+  const looksNext = NEXT_SIGNAL.test(js);
+  if (NGINX_SIGNAL.test(stripNginxComments(content)) && (!looksNext || NGINX_SIGNAL.test(js))) return "nginx";
+  if (looksNext) return "nextjs";
   return null;
+}
+
+/** Text inside the bracket or brace opening at `open`, skipping quoted strings; to the end when unbalanced (linear). */
+function enclosed(content: string, open: number): string {
+  let depth = 0;
+  let quote = "";
+  for (let i = open; i < content.length; i++) {
+    const c = content[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = "";
+    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "[" || c === "{") depth++;
+    else if (c === "]" || c === "}") {
+      depth--;
+      if (depth === 0) return content.slice(open + 1, i);
+    }
+  }
+  return content.slice(open + 1);
+}
+
+/** Body of the first `key: [` or `key: {` property, or "" when absent. */
+function propertyBody(content: string, key: string, opener: "[" | "{"): string {
+  const m = new RegExp(`\\b${key}\\s*:\\s*\\${opener}`).exec(content);
+  return m ? enclosed(content, m.index + m[0].length - 1) : "";
 }
 
 /** Value assigned to a header name in either config style, or null when the header is never set. */
@@ -161,9 +187,10 @@ function corsFinding(content: string, kind: ConfigKind): Finding {
 }
 
 function nextFindings(content: string): Finding[] {
-  // Only entries inside images.remotePatterns / images.domains arrays count, and only the host part of a URL entry.
-  const patterns = /remotePatterns\s*:\s*\[([^\]]{0,4000})\]/.exec(content)?.[1] ?? "";
-  const domains = /domains\s*:\s*\[([^\]]{0,2000})\]/.exec(content)?.[1] ?? "";
+  // Only entries of images.remotePatterns / images.domains count, and only the host part of a URL entry.
+  const images = propertyBody(content, "images", "{");
+  const patterns = propertyBody(images, "remotePatterns", "[");
+  const domains = propertyBody(images, "domains", "[");
   const wildcardImages =
     /hostname\s*:\s*["'`][^"'`\n]{0,253}\*/.test(patterns) || /["'`]https?:\/\/[^"'`/\s]{0,253}\*/.test(patterns) || /["'`][^"'`\n]{0,253}\*/.test(domains);
   const svg = /dangerouslyAllowSVG\s*:\s*true/.test(content);
