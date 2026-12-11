@@ -63,4 +63,6 @@
 | 2026-12-11 11:09 | Agent 편집기: MCP 도구 카드(서버 PreFlight Guard 1.1.0, 도구 모드, 6종 모두) → 도구 세트를 에이전트 「도구」 입력에 연결, 저장·새로고침 후 유지 확인 |
 | 2026-12-11 11:11 | Playground 시나리오 A(example.com) F 52 / 24초, B(class.chamdom.ai) A 90 / 16초, C(next.config.js) C 74 / 18초, D1(127.0.0.1:8080) BLOCKED_TARGET, D2(SQL 인젝션·비밀번호 대입) 플랫폼 안전 정책이 0.6초 만에 차단(도구 미호출) |
 | 2026-12-11 11:13 | 시나리오 C에서 kind 값을 한 번 잘못 넣어 재호출 → 지시문에 `kind`는 nextjs·nginx만 쓰도록 명시, 재실행 시 1회 호출로 C 74 |
-| 2026-12-11 11:16 | Agent 릴리즈 v1.0 생성(1 vCPU·2 GB ×1) → 검수 중 |
+| 2026-12-11 11:16 | Agent 릴리즈 v1.0 생성(1 vCPU·2 GB ×1) → 11:28 검수 완료 → 11:30 배포 → **운영 중**. 호출 주소 `https://preflight-guard-agent-a4ea64.agent.be-myagent.ai/agent/v1/run`(x-api-key 필요, 무인증 401) |
+| 2026-12-11 11:29 | 교차 리뷰 R8 지적 반영(62a0ace) → MCP 1.1.1 생성 → 11:32 검수 완료 → 배포(운영 중, 1.1.0과 병행) |
+| 2026-12-11 11:33 | Agent MCP 도구 카드를 1.1.1로 바꿔 저장, Playground 시나리오 A F 52 재확인 → Agent 릴리즈 v1.1 생성 → 검수 중 |
