@@ -279,7 +279,7 @@ export function createFetcher(o: FetcherOptions): Fetcher {
       const encoding = (res.headers["content-encoding"] ?? "").trim().toLowerCase();
       const decoder = decoderFor(encoding);
       if (encoding && encoding !== "identity" && !decoder) {
-        finish({ ...base, body: "", truncated: false, error: { kind: "other", message: `지원하지 않는 압축 형식(${encoding.slice(0, 40)})` } });
+        finish({ ...base, body: "", truncated: false, error: { kind: "other", message: "지원하지 않는 압축 형식" } });
         res.destroy();
         return;
       }

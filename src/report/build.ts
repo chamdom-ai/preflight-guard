@@ -20,21 +20,24 @@ export interface BuildInput {
   extra?: Record<string, unknown>;
 }
 
-/** Measured strings (header values, URLs, labels) can carry a token or text aimed at the agent; clean them before any output. */
-const clean = (s: string): string => neutralizeExternal(redactSecrets(s));
+/**
+ * Measured strings can carry a token or text aimed at the agent; clean them before any output. Fields that hold only
+ * external data are cleaned strictly (free prose removed); redaction runs again on the normalized text.
+ */
+const clean = (s: string, strict = false): string => redactSecrets(neutralizeExternal(redactSecrets(s), 500, strict));
 
 function cleanFinding(f: Finding): Finding {
   return {
     ...f,
     title: clean(f.title),
-    value: f.value === null ? null : clean(f.value),
+    value: f.value === null ? null : clean(f.value, true),
     evidence: clean(f.evidence),
     recommendation: f.recommendation === null ? null : clean(f.recommendation),
   };
 }
 
 function cleanExtra(extra: Record<string, unknown>): Record<string, unknown> {
-  const cleaned: unknown = JSON.parse(JSON.stringify(extra), (_key, v: unknown) => (typeof v === "string" ? clean(v) : v));
+  const cleaned: unknown = JSON.parse(JSON.stringify(extra), (_key, v: unknown) => (typeof v === "string" ? clean(v, true) : v));
   return typeof cleaned === "object" && cleaned !== null ? { ...cleaned } : {};
 }
 
@@ -46,7 +49,7 @@ export function buildReport(i: BuildInput): Report {
   const used: (Stack | "generic")[] = i.requested ? [i.requested] : i.detected ? [i.detected] : ["nginx", "nextjs"];
   return {
     tool: i.tool,
-    target: clean(i.target),
+    target: clean(i.target, true),
     disclaimer: DISCLAIMER,
     verdict: i.verdict,
     grade: points === null ? null : gradeOf(points, i.gradeCap),

@@ -38,7 +38,7 @@ export function renderMarkdown(r: Report): string {
   if (r.verdict === "unmeasurable") {
     out.push("", "### 원인");
     for (const f of r.findings) out.push(`- ${f.title}: ${f.evidence}`);
-    out.push("", "URL로 측정할 수 없을 때는 `next.config.js`나 `nginx.conf` 내용으로 설정 코드 점검(analyze_config)을 할 수 있습니다.");
+    out.push("", "URL로 측정할 수 없을 때는 `next.config.js`나 `nginx.conf` 내용으로도 점검할 수 있습니다.");
   } else {
     out.push("", "### 영역별 요약", "", "| 영역 | 결과 | 실패 | 경고 |", "|---|---|---|---|");
     for (const a of r.areas) out.push(`| ${a.title} | ${STATUS_LABEL[a.status]} | ${a.fail} | ${a.warn} |`);

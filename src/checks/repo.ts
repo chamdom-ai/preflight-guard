@@ -117,7 +117,7 @@ export async function scanPublicRepo(fetcher: Fetcher, url: string, token?: stri
   const envFiles = files.filter((f) => /^\.env(\..+)?$/.test(f) && !ENV_TEMPLATES[f]);
   const findings: Finding[] = [
     envFiles.length
-      ? mk("repo.env_committed", ".env 파일 커밋", "fail", "critical", envFiles.join(", "), `루트에 환경 파일이 커밋됨: ${envFiles.join(", ")}`, "레포에서 .env를 지우고(히스토리 포함) 들어 있던 키를 모두 교체하세요.", ["secret.rotate", "repo.gitignore"])
+      ? mk("repo.env_committed", ".env 파일 커밋", "fail", "critical", envFiles.join(", "), `루트에 환경 파일 ${envFiles.length}개가 커밋됨`, "레포에서 .env를 지우고(히스토리 포함) 들어 있던 키를 모두 교체하세요.", ["secret.rotate", "repo.gitignore"])
       : mk("repo.env_committed", ".env 파일 커밋", "pass", "critical", null, "루트에 커밋된 .env 없음", null),
   ];
 

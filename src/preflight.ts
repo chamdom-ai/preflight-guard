@@ -64,7 +64,7 @@ function cause(evidence: string): Finding {
     severity: "low",
     value: null,
     evidence,
-    recommendation: "설정 파일(next.config.js·nginx.conf)을 analyze_config로 점검하거나 잠시 후 다시 시도하세요.",
+    recommendation: "설정 파일(next.config.js·nginx.conf) 내용으로 점검하거나 잠시 후 다시 시도하세요.",
     fixKeys: [],
   };
 }
@@ -169,10 +169,11 @@ async function exposureFindings(fetcher: Fetcher, source: FetchOutcome): Promise
   }
   const skippedScripts = scripts.slice(fetchScripts.length);
   if (skippedScripts.length) {
-    findings.push({ ...unmeasuredArea("secrets", `요청 한도 10회로 스크립트 생략: ${skippedScripts.map(scriptLabel).join(", ")}`), id: "secret.skipped" });
+    const labels = skippedScripts.map(scriptLabel).join(", ");
+    findings.push({ ...unmeasuredArea("secrets", `요청 한도 10회로 스크립트 ${skippedScripts.length}개 생략`), id: "secret.skipped", value: labels });
   }
   if (failed.length) {
-    findings.push({ ...unmeasuredArea("secrets", `받지 못한 스크립트(점검 제외): ${failed.join(", ")}`), id: "secret.unfetched" });
+    findings.push({ ...unmeasuredArea("secrets", `받지 못한 스크립트 ${failed.length}개(점검 제외)`), id: "secret.unfetched", value: failed.join(", ") });
   }
 
   if (mapUrl === null) findings.push(sourceMapNotReferenced(scriptsScanned));
@@ -217,7 +218,7 @@ async function runUrlTool(name: keyof typeof PLANNED_REQUESTS, args: Record<stri
   if (name === "check_legal_compliance") {
     const main = await fetcher.get(httpsUrl.href, { maxBytes: LIMITS.htmlBytes, followRedirects: LIMITS.maxRedirects });
     if (main.status === null || main.error || isBotChallenge(main)) {
-      const why = isBotChallenge(main) ? `봇 차단(챌린지) 응답: HTTP ${main.status}` : TLS_FATAL[main.error?.kind ?? ""] ? `${describe(main)} — HTTPS 상태는 inspect_http_security로 확인하세요` : describe(main);
+      const why = isBotChallenge(main) ? `봇 차단(챌린지) 응답: HTTP ${main.status}` : TLS_FATAL[main.error?.kind ?? ""] ? `${describe(main)} — HTTPS 상태는 HTTP 보안 점검 결과에서 확인` : describe(main);
       return report([cause(why)], "unmeasurable", fetcher.used(), {});
     }
     const legal = evaluateLegal(main.body, main.finalUrl);

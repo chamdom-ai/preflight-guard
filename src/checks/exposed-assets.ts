@@ -155,8 +155,8 @@ export function secretFindings(hits: SecretHit[], scannedCount = 0): Finding[] {
       `번들 속 ${SECRET_LABELS[type] ?? type}`,
       first.status,
       first.severity,
-      `${list.length}건`,
       where,
+      `${list.length}건 발견(키는 앞 4자리만 표시)`,
       first.status === "fail" ? "키를 즉시 폐기·재발급하고 서버 환경변수로 옮겨 서버에서만 호출하세요." : "공개용 키라면 HTTP 리퍼러·API 사용 제한을 설정하세요.",
       ["secret.rotate"],
     );

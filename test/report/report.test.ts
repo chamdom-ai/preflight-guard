@@ -100,7 +100,7 @@ describe("buildFixes", () => {
 describe("secret redaction", () => {
   it("masks a recognized token anywhere in the report and its Markdown", () => {
     const token = "sk-" + "proj-" + "aB3".repeat(20);
-    const leaky = { ...f("header.csp", "pass", "medium"), value: `default-src 'self'; report-uri https://r.example/?k=${token}` };
+    const leaky = { ...f("header.csp", "pass", "medium"), value: `default-src 'self'; report-uri /csp?k=${token}` };
     const r = buildReport({
       tool: "analyze_config",
       target: "config:nextjs",
@@ -175,7 +175,7 @@ describe("buildReport + renderMarkdown", () => {
     expect([r.grade, r.score, r.areas, r.fixes, r.top3]).toEqual([null, null, [], [], []]);
     const md = renderMarkdown(r);
     expect(md).toContain("측정 불가");
-    expect(md).toContain("analyze_config");
+    expect(md).toContain("`next.config.js`나 `nginx.conf` 내용으로도 점검");
   });
 
   it("renders errors with the disclaimer first", () => {

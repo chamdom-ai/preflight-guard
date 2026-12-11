@@ -39,7 +39,7 @@ export function evaluateLegal(html: string, baseUrl: string): { findings: Findin
 
   const privacyRec = "푸터에 '개인정보처리방침' 링크를 눈에 띄게 두세요(개인정보 보호법 제30조).";
   const privacyFinding = privacy
-    ? mk("legal.privacy", "개인정보처리방침", "pass", "high", privacy.href, `링크 발견: "${privacy.text || privacy.href}"`, privacyRec)
+    ? mk("legal.privacy", "개인정보처리방침", "pass", "high", privacy.href, "방침 링크 발견", privacyRec)
     : csr
       ? mk("legal.privacy", "개인정보처리방침", "warn", "low", null, csrNote, privacyRec)
       : personal
@@ -54,7 +54,7 @@ export function evaluateLegal(html: string, baseUrl: string): { findings: Findin
       : mk("legal.privacy_name", "방침 명칭", "pass", "low", privacy.text || null, korean ? "법정 명칭 사용" : "한국어 페이지 아님", null);
 
   const termsFinding = terms
-    ? mk("legal.terms", "이용약관", "pass", "low", terms.href, `링크 발견: "${terms.text || terms.href}"`, null)
+    ? mk("legal.terms", "이용약관", "pass", "low", terms.href, "이용약관 링크 발견", null)
     : missing("low", "이용약관 링크를 찾지 못함", "푸터에 이용약관 링크를 두세요.", "legal.terms", "이용약관");
 
   const bizFinding =
