@@ -1,0 +1,11 @@
+.git
+.claude
+.codex
+.agents
+.env*
+node_modules
+dist
+docs
+agent
+preview
+*.log
